@@ -211,7 +211,7 @@ GUIDES.forEach((g, i) => {
 <p class="intro">${c.intro}</p>
 ${c.body.replace(/\{\{root\}\}/g, root)}
 <div class="cta">
-<div><b>Try Filiation</b><span>Free and open source, on your own computer. The app for Windows; the command line for Windows, macOS and Linux.</span></div>
+<div><b>Try Filiation</b><span>Free and open source, on your own computer. The app for Windows and macOS; the command line for Windows, macOS and Linux.</span></div>
 <a class="btn primary" href="${root}#start">Download</a>
 <a class="btn" href="${root}docs/">Read the docs</a>
 </div>

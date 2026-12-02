@@ -20,8 +20,10 @@
 
   // The hero's download button names the visitor's system.
   const hero = $('#hero-download');
-  if (window.filOS === 'macos' || window.filOS === 'linux') {
-    hero.textContent = 'Download fil for ' + (window.filOS === 'macos' ? 'macOS' : 'Linux');
+  if (window.filOS === 'macos') {
+    hero.textContent = 'Download for macOS';
+  } else if (window.filOS === 'linux') {
+    hero.textContent = 'Download fil for Linux';
     hero.dataset.download = 'cli';
   }
 
@@ -35,7 +37,7 @@
 
   // Simple from the first minute.
   const simple = [
-    ['Install', 'One installer for Windows, no admin rights. Filiation asks where your library should live, and that is all the setup there is. After that it keeps itself up to date.', 'papers.webp', 'The Papers list'],
+    ['Install', 'An installer for Windows, a disk image for macOS, and no admin rights on either. Filiation asks where your library should live, and that is all the setup there is.', 'papers.webp', 'The Papers list'],
     ['Add a paper', 'Paste a DOI, an arXiv ID, a link or a title into the search box. Filiation records what it cites, and follows those references for you.', 'find.webp', 'Adding a paper from the title bar'],
     ['See the map', 'Every paper and every citation between them, on one screen. Bigger means cited by more of your papers.', 'whole.webp', 'The citation map of a library'],
     ['Search', 'Type a few keywords. The passages that match come back with their pages, lit on the PDF.', 'search.webp', 'Search with the PDF page lit'],
