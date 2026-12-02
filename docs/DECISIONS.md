@@ -961,7 +961,7 @@ request's desktop build.
 - **The icon** is the stemma as the title bar draws it, bold enough to read at 16 px, on a white
   tile (`desktop/installer/icon.svg`, packed into `filiation.ico`). It is used by Setup, the
   shortcuts and the uninstall entry. The exe itself has no icon resource yet.
-- Windows first: a macOS `.dmg` and Linux AppImage and `.deb` follow, as does a first-run welcome
+- Windows first: a macOS `.dmg` (D39) and Linux AppImage and `.deb` follow, as does a first-run welcome
   in the app and a check for new versions.
 
 ## D38 — The app updates itself on Windows, from GitHub releases
@@ -999,3 +999,36 @@ Windows installs it when asked.
   the installer (D37) is what would add that.
 - **Every version before this one updates by hand once.** The feature exists only from the version
   that ships it.
+
+## D39 — The macOS installer: one universal app on a disk image, signed ad hoc for now
+
+Decided 2 Dec 2026, by the maintainer. The desktop app had no macOS build to download; it was built
+from source. Each release now carries `Filiation-<version>-macos-universal.dmg`, built by
+`desktop/installer/build-macos.sh` on a macOS runner, in the release workflow and, kept as a
+download, on every desktop build.
+
+- **A disk image, not a `.pkg`.** Drag Filiation onto Applications, the way most Mac apps install.
+  It needs no administrator password and runs no script, and removing it is dragging it to the Bin.
+- **One app for Apple silicon and Intel.** Each binary is built for both and joined with `lipo`,
+  so there is one download to choose, at about twice the size of either.
+- **fil comes inside the app**, in `Contents/MacOS` beside the app's executable, where the app
+  already looks for it: assistants connected from the AI assistants screen are given its full
+  path. A disk image cannot change the PATH, so using fil in a terminal is one `ln -s`, given in
+  the install page. The `fil` archives for macOS are unchanged.
+- **The oldest macOS is Go's.** The script reads the minimum from the built `fil` and builds the
+  window shell for the same, so `LSMinimumSystemVersion` is never a guess: 12 Monterey with Go 1.26.
+- **Signed ad hoc, not notarised, for now.** Apple silicon runs nothing unsigned, so the bundle is
+  signed ad hoc, inside out. Without a Developer ID, Gatekeeper refuses the first open; the
+  person allows it once in System Settings › Privacy & Security, as the install page says. A
+  Developer ID and notarisation can be added in the release job later without changing the bundle.
+  No hardened runtime: it would forbid the WebAssembly compilers (SQLite, PDFium) their executable
+  memory without an entitlement, and it matters only with notarisation.
+- **The bundle identifier is `io.github.codevector-2003.filiation`.** It must never change: macOS
+  keys the app's permissions and preferences to it.
+- **Updates stay on the download page.** The app already offers the release page outside Windows
+  (D38). Replacing a running app bundle in place is a different job from running Setup, and is
+  left until the app is notarised. The disk image is added to `checksums.txt`, by one job after
+  both installers, so the Windows and macOS jobs never overwrite each other's line.
+- **The icon** is the Windows tile shrunk to Apple's 824-of-1024 grid, so it sits the same size as
+  other apps in the Dock (`desktop/installer/icon-macos.svg`, packed into `filiation.icns`).
+- Linux follows: an AppImage and a `.deb`.

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 120 120">
+  <!-- The macOS app icon: icon.svg's tile shrunk to Apple's grid (824 of 1024 px, centred),
+       so it sits the same size as other apps in the Dock. Packed into filiation.icns with
+       qlmanage, sips and iconutil; see the README beside it. -->
+  <g transform="translate(8.2031 8.2031) scale(0.86272)">
+    <rect x="4" y="4" width="112" height="112" rx="24" fill="#FFFFFF" stroke="#C9D3DD" stroke-width="2"/>
+    <g fill="none" stroke="#8A9099" stroke-width="8" stroke-linecap="round">
+      <path d="M60 26 L36 56"/>
+      <path d="M36 56 L24 90"/>
+      <path d="M36 56 L48 90"/>
+      <path d="M84 56 L96 90"/>
+    </g>
+    <path d="M60 26 L84 56 L72 90" fill="none" stroke="#1F5F8B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="36" cy="56" r="9" fill="#8A9099"/>
+    <circle cx="24" cy="90" r="8" fill="#8A9099"/>
+    <circle cx="48" cy="90" r="8" fill="#8A9099"/>
+    <circle cx="96" cy="90" r="8" fill="#8A9099"/>
+    <circle cx="60" cy="26" r="12" fill="#1F5F8B"/>
+    <circle cx="84" cy="56" r="10" fill="#1F5F8B"/>
+    <circle cx="72" cy="90" r="10" fill="#1F5F8B"/>
+  </g>
+</svg>

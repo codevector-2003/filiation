@@ -56,22 +56,57 @@ jobs:
           $tag = "${{ github.ref_name }}"
           $setup = pwsh desktop/installer/build.ps1 -Version $tag.TrimStart('v') | Select-Object -Last 1
           gh release upload $tag $setup --clobber
-          # GoReleaser wrote checksums.txt before the installer existed. The
-          # app checks the installer against it before running it (D38), so
-          # its line is added, replacing any from an earlier run of this job.
-          $name = Split-Path $setup -Leaf
-          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-          New-Item -ItemType Directory -Force sums | Out-Null
-          gh release download $tag -p checksums.txt -D sums --clobber
-          $lines = @(Get-Content sums/checksums.txt | Where-Object { $_ -and -not $_.EndsWith("  $name") })
-          $lines += "$hash  $name"
-          [IO.File]::WriteAllText("$PWD/sums/checksums.txt", ($lines -join "`n") + "`n")
-          gh release upload $tag sums/checksums.txt --clobber
+
+  # The macOS installer: Filiation.app with fil inside, universal, on a disk
+  # image (D39).
+  macos-installer:
+    needs: release
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+
+      - name: Build and attach the installer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ github.ref_name }}"
+          dmg=$(desktop/installer/build-macos.sh "${tag#v}" | tail -1)
+          gh release upload "$tag" "$dmg" --clobber
+
+  # GoReleaser wrote checksums.txt before the installers existed. The Windows
+  # app checks its installer against it before running it (D38), and anyone
+  # can check the disk image, so their lines are added, replacing any from an
+  # earlier run. One job, after both, so the two never overwrite each other.
+  installer-checksums:
+    needs: [windows-installer, macos-installer]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add the installers to checksums.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="${{ github.ref_name }}"
+          mkdir sums installers
+          gh release download "$tag" -p checksums.txt -D sums
+          gh release download "$tag" -p 'Filiation-*' -D installers
+          cd installers
+          names=$(ls)
+          grep -v -F -f <(printf '  %s\n' $names) ../sums/checksums.txt > ../sums/new.txt || true
+          sha256sum $names >> ../sums/new.txt
+          mv ../sums/new.txt ../sums/checksums.txt
+          cat ../sums/checksums.txt
+          gh release upload "$tag" ../sums/checksums.txt --clobber
 
   # The website names the newest release and links to its installer; publish
   # it again now the release is complete (pages.yml).
   website:
-    needs: windows-installer
+    needs: installer-checksums
     runs-on: ubuntu-latest
     permissions:
       actions: write

@@ -98,7 +98,12 @@
       macos: find(/^fil_.*_darwin_arm64\.tar\.gz$/),
       linux: find(/^fil_.*_linux_amd64\.tar\.gz$/),
     };
-    const app = { windows: find(/^Filiation-Setup-.*-windows-amd64\.exe$/) };
+    // The macOS disk image is linked only once GitHub lists one: releases
+    // before it have none, so there is no fallback name above (D39).
+    const app = {
+      windows: find(/^Filiation-Setup-.*-windows-amd64\.exe$/),
+      macos: find(/^Filiation-.*-macos-universal\.dmg$/),
+    };
     const url = (set) => Object.fromEntries(Object.entries(set).filter(([, a]) => a).map(([k, a]) => [k, a.browser_download_url]));
     window.filAssets = { cli: url(cli), app: url(app) };
     document.querySelectorAll('[data-download]').forEach((a) => {

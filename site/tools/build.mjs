@@ -18,14 +18,14 @@ const REPO = 'https://github.com/codevector-2003/filiation';
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const DOCS = [
-  { slug: 'install', seo: 'Install Filiation on Windows, macOS and Linux', desc: 'Download the Filiation desktop app for Windows, or the fil command line for Windows, macOS and Linux. No account, no server, nothing else to install.' },
+  { slug: 'install', seo: 'Install Filiation on Windows, macOS and Linux', desc: 'Download the Filiation desktop app for Windows and macOS, or the fil command line for Windows, macOS and Linux. No account, no server, nothing else to install.' },
   { slug: 'first-library', seo: 'Build your first research library from one paper', desc: 'Add one paper by DOI, arXiv ID or title, follow its references, keep the open-access PDFs and search them by keyword, in four commands or clicks.' },
   { slug: 'desktop-app', seo: 'The Filiation desktop app: papers, search, citation map, reader', desc: 'A tour of the Filiation app: the Papers list, full-text search with the PDF page lit, the citation map, the Reader, citation groups and keyboard shortcuts.' },
   { slug: 'command-line', seo: 'fil command line reference', desc: 'Every fil command: add, expand, fetch, import, zotero, search, neighbours, path, groups, export graphml, mcp and more, with their main options.' },
   { slug: 'mcp', seo: 'Connect Claude, Cursor, Copilot or Gemini to your papers (MCP)', desc: 'Set up the Filiation MCP server in Claude Code, Claude Desktop, Cursor, VS Code with GitHub Copilot or Gemini CLI, so your AI assistant searches your research library and cites pages.' },
   { slug: 'zotero', seo: 'Import your Zotero library and build a citation graph', desc: 'Bring a Zotero 7 library into Filiation read-only, through Zotero\'s local API or an RDF export, and grow a citation map around it.' },
   { slug: 'how-it-works', seo: 'How Filiation works: OpenAlex citations, open access, fil IDs', desc: 'Where Filiation\'s citations come from (OpenAlex), what a stub is, why it downloads only open-access PDFs, and what your library folder holds.' },
-  { slug: 'troubleshooting', seo: 'Filiation troubleshooting and FAQ', desc: 'Fixes for common problems: the MCP server not starting, papers with no PDF, expansion stopping early, Windows SmartScreen, and where your files live.' },
+  { slug: 'troubleshooting', seo: 'Filiation troubleshooting and FAQ', desc: 'Fixes for common problems: the MCP server not starting, papers with no PDF, expansion stopping early, Windows SmartScreen and macOS Gatekeeper warnings, and where your files live.' },
 ];
 
 const GUIDES = [

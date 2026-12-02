@@ -24,3 +24,28 @@ and compiles `installer/filiation.iss` with Inno Setup 6 into
 Chocolatey when missing. The release workflow attaches the installer to each release, and every
 pull request's desktop build keeps one as a download. D37 in [`docs/DECISIONS.md`](../docs/DECISIONS.md)
 says what it does and why.
+
+## The macOS installer
+
+`installer/build-macos.sh <version>` builds `fil` and the app for Apple silicon and Intel, joins
+each pair with `lipo`, and puts them in one `Filiation.app`, with `fil` in `Contents/MacOS` beside
+the app's own executable. It signs the bundle ad hoc and puts it on a disk image,
+`installer/Output/Filiation-<version>-macos-universal.dmg`, beside a link to Applications. It needs
+a Mac with the Xcode command line tools, and takes about a minute. The oldest macOS it runs on is
+the oldest the Go toolchain supports (12 with Go 1.26), read from the built `fil`. The release
+workflow attaches it to each release, and every desktop build keeps one as a download. D39 in
+[`docs/DECISIONS.md`](../docs/DECISIONS.md) says what it does and why.
+
+The icon is `installer/icon-macos.svg`, the Windows tile shrunk to Apple's grid. After changing
+it, pack it again:
+
+```sh
+qlmanage -t -s 1024 -o . installer/icon-macos.svg
+mkdir icon.iconset
+for s in 16 32 128 256 512; do
+  sips -z $s $s icon-macos.svg.png --out icon.iconset/icon_${s}x${s}.png
+  sips -z $((s*2)) $((s*2)) icon-macos.svg.png --out icon.iconset/icon_${s}x${s}@2x.png
+done
+iconutil -c icns icon.iconset -o installer/filiation.icns
+rm -r icon.iconset icon-macos.svg.png
+```

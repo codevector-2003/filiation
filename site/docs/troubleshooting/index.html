@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Filiation troubleshooting and FAQ · Filiation docs</title>
-<meta name="description" content="Fixes for common problems: the MCP server not starting, papers with no PDF, expansion stopping early, Windows SmartScreen, and where your files live.">
+<meta name="description" content="Fixes for common problems: the MCP server not starting, papers with no PDF, expansion stopping early, Windows SmartScreen and macOS Gatekeeper warnings, and where your files live.">
 <link rel="canonical" href="https://codevector-2003.github.io/filiation/docs/troubleshooting/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Filiation">
 <meta property="og:title" content="Filiation troubleshooting and FAQ · Filiation docs">
-<meta property="og:description" content="Fixes for common problems: the MCP server not starting, papers with no PDF, expansion stopping early, Windows SmartScreen, and where your files live.">
+<meta property="og:description" content="Fixes for common problems: the MCP server not starting, papers with no PDF, expansion stopping early, Windows SmartScreen and macOS Gatekeeper warnings, and where your files live.">
 <meta property="og:url" content="https://codevector-2003.github.io/filiation/docs/troubleshooting/">
 <meta property="og:image" content="https://codevector-2003.github.io/filiation/assets/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -76,6 +76,7 @@
 <details><summary>Why do so many papers have no PDF?</summary><p>Filiation only keeps legal open-access copies, and most papers have none: about one in eight overall, many more in physics, very few in the humanities. Add the PDFs you have with <span class="ic">fil import</span> or the Inbox.</p></details>
 <details><summary>Expansion stopped after one step.</summary><p>The papers probably have no reference lists in OpenAlex. That is common outside the sciences, and is the data, not a fault. Each paper shows whether its references are known.</p></details>
 <details><summary>Windows warned me about the installer.</summary><p>The installer is not signed yet. Choose More info, then Run anyway.</p></details>
+<details><summary>macOS says Filiation can't be opened or checked.</summary><p>The app is not notarised by Apple yet. Choose Done, then open System Settings › Privacy &amp; Security and choose Open Anyway beside Filiation. If there is no such button, run <span class="ic">xattr -dr com.apple.quarantine /Applications/Filiation.app</span> in Terminal and open the app again.</p></details>
 <details><summary>Where are my files?</summary><p>Run <span class="ic">fil where</span>. Your library is a folder you chose, with a <span class="ic">papers/</span> folder of readable PDF folders inside. Uninstalling the app never touches it.</p></details>
 </div>
 <p style="margin-top: 24px">Still stuck? <a href="https://github.com/codevector-2003/filiation/issues">Open an issue</a> with the output of <span class="ic">fil version</span> and <span class="ic">fil where</span>.</p>

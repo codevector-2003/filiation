@@ -67,7 +67,7 @@
 
 A desktop window for Windows, macOS and Linux, for people who would rather not use a terminal: your papers, search, the citation map, the Reader with highlights, notes and several papers open in tabs, and connecting your AI assistant with one click. On Windows it keeps itself up to date.
 
-On Windows, [download the installer](https://codevector-2003.github.io/filiation/docs/install/): no administrator rights needed. On macOS and Linux the app builds from source for now: see [the desktop app](desktop/README.md).
+On Windows, [download the installer](https://codevector-2003.github.io/filiation/docs/install/): no administrator rights needed. On macOS, download the disk image from the latest release and drag Filiation onto Applications; it runs on Apple silicon and Intel. On Linux the app builds from source for now: see [the desktop app](desktop/README.md).
 
 </td>
 <td width="50%" valign="top">

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install Filiation on Windows, macOS and Linux · Filiation docs</title>
-<meta name="description" content="Download the Filiation desktop app for Windows, or the fil command line for Windows, macOS and Linux. No account, no server, nothing else to install.">
+<meta name="description" content="Download the Filiation desktop app for Windows and macOS, or the fil command line for Windows, macOS and Linux. No account, no server, nothing else to install.">
 <link rel="canonical" href="https://codevector-2003.github.io/filiation/docs/install/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Filiation">
 <meta property="og:title" content="Install Filiation on Windows, macOS and Linux · Filiation docs">
-<meta property="og:description" content="Download the Filiation desktop app for Windows, or the fil command line for Windows, macOS and Linux. No account, no server, nothing else to install.">
+<meta property="og:description" content="Download the Filiation desktop app for Windows and macOS, or the fil command line for Windows, macOS and Linux. No account, no server, nothing else to install.">
 <meta property="og:url" content="https://codevector-2003.github.io/filiation/docs/install/">
 <meta property="og:image" content="https://codevector-2003.github.io/filiation/assets/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -80,11 +80,17 @@
 <p><a class="btn primary" href="https://github.com/codevector-2003/filiation/releases/download/v0.4.4/Filiation-Setup-0.4.4-windows-amd64.exe" data-download="app" data-os="windows">Download the Windows installer</a></p>
 <div class="note warn"><span class="ico">!</span><span>The installer isn't signed yet, so Windows SmartScreen may warn you. Choose <b>More info</b>, then <b>Run anyway</b>.</span></div>
 </div>
-<div data-panel="os:macos" hidden><p>A macOS installer is coming. Until then, the app builds from source (see <a href="https://github.com/codevector-2003/filiation/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>), and the command line below works today.</p></div>
+<div data-panel="os:macos" hidden>
+<p>Download the disk image, open it, and drag Filiation onto Applications. One download runs on Apple silicon and Intel Macs, on macOS 12 Monterey or later. fil comes inside the app, so your AI assistant can find it once you connect it from <b>AI assistants</b>.</p>
+<p><a class="btn primary" href="https://github.com/codevector-2003/filiation/releases/latest" data-download="app" data-os="macos">Download the macOS disk image</a></p>
+<div class="note warn"><span class="ico">!</span><span>The app isn't notarised by Apple yet, so the first time you open it macOS says it can't check it for malicious software. Choose <b>Done</b>, open <b>System Settings › Privacy &amp; Security</b>, and choose <b>Open Anyway</b> beside Filiation. You only do this once.</span></div>
+<p>To use fil in a terminal as well, link it onto your PATH:</p>
+<div class="code"><code>sudo ln -sf /Applications/Filiation.app/Contents/MacOS/fil /usr/local/bin/fil</code><button class="copy" type="button">Copy</button></div>
+</div>
 <div data-panel="os:linux" hidden><p>A Linux package is coming. Until then, the app builds from source (see <a href="https://github.com/codevector-2003/filiation/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>), and the command line below works today.</p></div>
 <h3 class="serif" id="install-update">Updating the app</h3>
 <p>On Windows the app keeps itself up to date. Once a day it asks GitHub for the latest version; when there is a newer one, <b>Update to …</b> appears in the title bar. Choose <b>Update and restart</b>: it downloads the installer, checks it against the release's checksums, and reopens on the new version with your library, settings and open tabs as they were. <b>Help, Check for Updates…</b> checks at once, and <b>Check for Updates Automatically</b> turns the daily check off. The check sends nothing about you or your library.</p>
-<p>Versions 0.4.3 and earlier cannot update themselves: install the newest version over them once, from the download above. On macOS and Linux, download the new version from the latest release.</p>
+<p>Versions 0.4.3 and earlier cannot update themselves: install the newest version over them once, from the download above. On macOS, the app tells you when there is a newer version and opens its release page: download the disk image and drag Filiation onto Applications again and replace the old one. Your library and settings stay as they were. On Linux, download the new version from the latest release.</p>
 <h2 class="serif" id="install-cli">The command line</h2>
 <p>One file, nothing else to install. <a href="https://github.com/codevector-2003/filiation/releases/latest" data-download="cli" id="cli-download">Download it from the latest release</a>, unpack it, and run it.</p>
 <div data-panel="os:windows"><div class="code"><code data-cmd="windows">Expand-Archive fil_{v}_windows_amd64.zip fil
