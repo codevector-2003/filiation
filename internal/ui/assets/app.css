@@ -712,10 +712,14 @@ dialog form { display: flex; flex-direction: column; gap: 10px; }
 .tb-btn:hover { background: #DAD8D1; }
 .tb-btn.close:hover { background: #C42B1C; color: #FFFFFF; }
 /* macOS draws its three buttons over the page's top left, and its menus at
-   the top of the screen. */
+   the top of the screen. The app's name is in the menu bar, so the bar shows
+   no logo, as a Mac app's title bar does not. In full screen the buttons are
+   gone, and so is the room kept for them. */
 body[data-platform="darwin"] .titlebar { height: 38px; }
 body[data-platform="darwin"] .tb-left { padding-left: 76px; }
-body[data-platform="darwin"] .tb-menus { display: none; }
+body[data-platform="darwin"] :is(.tb-menus, .tb-logo) { display: none; }
+body[data-platform="darwin"][data-fullscreen] .titlebar { height: 32px; }
+body[data-platform="darwin"][data-fullscreen] .tb-left { padding-left: 0; }
 
 .tb-panel {
   position: fixed; z-index: 40; min-width: 290px; padding: 4px 0;
