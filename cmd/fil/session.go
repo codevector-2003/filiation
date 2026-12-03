@@ -233,7 +233,7 @@ func (a *app) sessionCommands() []sessionCommand {
 
 // order puts the commands people use most first in the menu.
 func order(name string) int {
-	for i, n := range []string{"search", "list", "show", "add", "expand", "fetch", "neighbours", "path", "stats", "import", "extract"} {
+	for i, n := range []string{"search", "list", "show", "read", "add", "expand", "fetch", "neighbours", "path", "stats", "import", "extract"} {
 		if n == name {
 			return i
 		}

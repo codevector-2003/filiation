@@ -114,7 +114,7 @@ You can keep using the CLI while an assistant is connected. Both work on the sam
 
 ## What the assistant can do
 
-Eight tools, named for what a researcher wants rather than for how fil works inside:
+Ten tools, named for what a researcher wants rather than for how fil works inside:
 
 | Tool | In a sentence | Changes the library |
 | --- | --- | --- |
@@ -124,6 +124,7 @@ Eight tools, named for what a researcher wants rather than for how fil works ins
 | [`find_path`](#find_path) | The chain of citations between two papers | No |
 | [`library_stats`](#library_stats) | What the library holds, how complete its reference data is, and its PDFs | No |
 | [`search_library`](#search_library) | Passages from the library's PDFs, by keyword, with their page | No |
+| [`read_paper`](#read_paper) | A paper's full text, page by page, from the page a passage is on | No |
 | [`get_paper`](#get_paper) | Everything about one paper: its PDF or why none, its text or why none, its citation sentences | No |
 | [`fetch_pdfs`](#fetch_pdfs) | Download the legal open-access PDFs of the library's papers, and read them | Yes |
 | [`citation_groups`](#citation_groups) | The library's topics, found from its citations alone | No |
@@ -136,6 +137,7 @@ Things to ask once it's connected:
 - *"How complete is my reference data? Are there duplicates?"*
 - *"Fetch the open PDFs, then tell me what the papers themselves say about the size of the effect, with pages."*
 - *"Which earlier works does this paper cite for its main claim, and in what sentence?"*
+- *"Read the methods section of that paper and tell me how they sampled."*
 
 Sample sessions, with the calls the assistant made and what came back, are in
 [`VALIDATION.md`](VALIDATION.md#m2--a-real-mcp-client-25-september-2026) — M2's graph tools, and
@@ -302,6 +304,21 @@ between `[[` and `]]`; a `[[` in the paper's own text is shown as `[ [`), and th
 every word, so these have some of them. `unread_pdfs` counts PDFs not read yet, which were not
 searched.
 
+### `read_paper`
+
+| Argument | Default | |
+| --- | --- | --- |
+| `identifier` | required | The paper, already in the library: its `fil_id`, as every result carries |
+| `from_page` | 1 | The first page to read: a `page` from `search_library`, or 1 |
+| `pages` | 5 | Pages to return. At most 20, and fewer when they would pass about 10,000 tokens |
+
+Returns the paper's own text, as fil read it from its PDF: `pages`, each with its `page` and
+`text`, then `total_pages`, `pdf_path`, and `next_page` to call again with until it is absent. A page
+too long for one call comes back cut, marked `cut: true`. A paper with no text returns no pages and a
+`note` saying why: no PDF, not read yet (`fetch_pdfs` reads it), or a PDF that gave no text, such as
+a scan. This is what an assistant uses when a search passage is too short to answer from, rather
+than opening the PDF on disk.
+
 ### `get_paper`
 
 | Argument | Default | |
@@ -371,6 +388,7 @@ step:
 | Path length | 6 by default, 10 at most | A longer chain says little about how two papers are related |
 | Duplicate groups shown | 20 | The rest are counted in `duplicates_omitted` |
 | Passages per `search_library` call | 10 by default, 50 at most; 3 per paper | One long paper that uses the words throughout must not crowd out the rest |
+| Pages per `read_paper` call | 5 by default, 20 at most, and about 10,000 tokens (40,000 characters) | A whole paper in one answer would fill the assistant's context. It reads on with `next_page` |
 | PDFs per `fetch_pdfs` call | 20 by default, 100 at most | Downloads wait on each host's rate (one a second), so 100 take a few minutes |
 | Citation sentences per reference in `neighbours` | 3 | `get_paper` and `fil neighbours --context` show the rest |
 

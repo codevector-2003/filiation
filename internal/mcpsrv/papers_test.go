@@ -101,6 +101,43 @@ func TestGetPaper(t *testing.T) {
 	}
 }
 
+// read_paper gives a paper's own text, page by page, so an assistant needs
+// no PDF tools of its own when a passage is too short to answer from. Found
+// by a real assistant, which opened the paper's folder and read the PDF itself.
+func TestReadPaper(t *testing.T) {
+	t.Parallel()
+	c := connectWithPDF(t)
+	var out readOut
+	c.call("read_paper", map[string]any{"identifier": "10.7717/peerj.4375"}, &out)
+	if out.TotalPages != 1 || len(out.Pages) != 1 || out.Pages[0].Page != 1 || out.NextPage != 0 || out.PDFPath == "" ||
+		!strings.Contains(out.Pages[0].Text, "at least 28 percent of the scholarly literature") {
+		t.Errorf("read_paper = %+v", out)
+	}
+	// From the page search gave, by the fil_id every result carries.
+	var found searchOut
+	c.call("search_library", map[string]any{"query": "28 percent"}, &found)
+	var again readOut
+	c.call("read_paper", map[string]any{"identifier": found.Passages[0].Paper.ID, "from_page": found.Passages[0].Page}, &again)
+	if len(again.Pages) != 1 || again.Pages[0].Text != out.Pages[0].Text {
+		t.Errorf("read_paper from a passage = %+v", again)
+	}
+	if msg := c.fails("read_paper", map[string]any{"identifier": "10.7717/peerj.4375", "from_page": 5}); !strings.Contains(msg, "past the paper's last page, 1") {
+		t.Errorf("past the end: %s", msg)
+	}
+}
+
+func TestReadPaperWithoutTextSaysWhy(t *testing.T) {
+	t.Parallel()
+	c := connect(t)
+	var added addOut
+	c.call("add_paper", map[string]any{"identifier": "10.7717/peerj.4375"}, &added)
+	var out readOut
+	c.call("read_paper", map[string]any{"identifier": "10.7717/peerj.4375"}, &out)
+	if len(out.Pages) != 0 || !strings.Contains(out.Note, "fetch_pdfs") {
+		t.Errorf("read_paper with no text = %+v", out)
+	}
+}
+
 // A library that is only a database file cannot hold PDFs, and says what to
 // do about it.
 func TestFetchPDFsNeedsAFolder(t *testing.T) {

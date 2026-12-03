@@ -220,7 +220,7 @@ func TestToolsAreListed(t *testing.T) {
 	}
 	slices.Sort(names)
 	want := []string{"add_paper", "citation_groups", "expand_graph", "fetch_pdfs", "find_path", "get_paper",
-		"library_stats", "neighbours", "search_library"}
+		"library_stats", "neighbours", "read_paper", "search_library"}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools = %v, want %v", names, want)
 	}
