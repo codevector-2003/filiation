@@ -585,18 +585,31 @@ dialog form { display: flex; flex-direction: column; gap: 10px; }
 .thumb-n { font-size: 12px; }
 .reader-view { flex: 1; min-width: 0; overflow: auto; padding: 28px; background: #DCDAD4; }
 .reader-sheet-wrap { position: relative; width: fit-content; margin: 0 auto; }
-.pdf-page { position: relative; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
+.reader-pages { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.pdf-page { position: relative; flex: none; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
 .pdf-page canvas { display: block; }
 /* Multiply over the page, so that the words stay readable through the colour.
    A z-index here would cut the layer off from the page and hide them. */
 .mark-layer { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; }
 .note-box { position: absolute; }
 .hit { position: absolute; background: #FBE7B5; outline: 1px solid #E9C93F; }
+/* Over the text, as in any PDF viewer, but under the pins. With the highlight
+   or comment tool in hand, a drag across a link selects its words instead. */
+.link-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.pdf-link { position: absolute; pointer-events: auto; cursor: pointer; border-radius: 2px; }
+.pdf-link:hover { background: rgba(31, 95, 139, 0.12); outline: 1px solid rgba(31, 95, 139, 0.35); }
+.pdf-link:focus-visible { outline: 2px solid var(--accent); }
+.reader-view:is([data-tool="highlight"], [data-tool="comment"]) .pdf-link { pointer-events: none; }
 .pin-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .note-pin {
   position: absolute; right: -16px; width: 24px; height: 24px; padding: 0; border: 2px solid #FFFFFF; border-radius: 12px;
   background: var(--accent); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); pointer-events: auto;
 }
+/* PDF.js measures text on a canvas it adds to the end of the page, and leaves
+   hiding it to its own viewer's stylesheet, which fil does not load. In
+   WebKit, the desktop window, that canvas sat in the page's column and took
+   most of its height, squashing the Reader to a strip. */
+.hiddenCanvasElement { position: absolute; top: 0; left: 0; width: 0; height: 0; display: none; }
 .textLayer { position: absolute; inset: 0; overflow: clip; opacity: 1; line-height: 1; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 2; text-align: initial; }
 .textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
 .textLayer span.markedContent { top: 0; height: 0; }
