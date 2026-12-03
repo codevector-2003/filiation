@@ -1187,6 +1187,20 @@ function menuKeys(e) {
   e.stopPropagation();
 }
 
+// macOS's three buttons sit over the bar's left end, except in full screen,
+// where they go with the rest of the title bar into the strip that slides
+// down from the top of the screen. The bar keeps their room only while they
+// are there.
+function macFullScreen() {
+  if (!mac() || !window.runtime) return;
+  const follow = async () => {
+    const full = await window.runtime.WindowIsFullscreen().catch(() => false);
+    document.body.toggleAttribute('data-fullscreen', !!full);
+  };
+  window.addEventListener('resize', follow);
+  follow();
+}
+
 // The window's own buttons, on Windows, where the page draws the frame.
 async function windowButtons() {
   if (bar.platform !== 'windows') return;
@@ -1221,6 +1235,7 @@ async function startTitleBar() {
   if (pref('zoom')) document.documentElement.style.zoom = pref('zoom');
   if (mac() && window.runtime) window.runtime.EventsOn('menu', run);
   windowButtons();
+  macFullScreen();
   try {
     await loadMenus();
   } catch (e) {
