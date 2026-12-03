@@ -20,6 +20,9 @@ const (
 	defaultFetchPDFs      = 20
 	maxFetchPDFs          = 100
 	maxSentences          = 3 // citation sentences per reference in neighbours
+	defaultReadPages      = 5
+	maxReadPages          = 20
+	maxReadChars          = 40_000 // about 10,000 tokens: a long paper is read in several calls
 )
 
 // addPaperTools registers the tools over the library's PDFs (M3): searching
@@ -35,7 +38,8 @@ func addPaperTools(s *mcp.Server, t tools, readOnly, grows func(string) *mcp.Too
 			"words match by stem. If no passage has every word, the passages with some of them come " +
 			"back, marked partial; try fewer or other words then. Reference lists are left out " +
 			"unless include_references. Only papers whose PDF fil has read are searched: quote the " +
-			"passage and its page rather than paraphrasing from memory.",
+			"passage and its page rather than paraphrasing from memory. To read on around a passage, " +
+			"call read_paper with its paper and page.",
 		Annotations: readOnly("Search the library's papers"),
 	}, t.searchLibrary)
 
@@ -58,6 +62,17 @@ func addPaperTools(s *mcp.Server, t tools, readOnly, grows func(string) *mcp.Too
 			"it cites its references.",
 		Annotations: readOnly("Everything about a paper"),
 	}, t.getPaper)
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name:  "read_paper",
+		Title: "Read a paper's text",
+		Description: "Read a paper's full text, page by page, as fil read it from its PDF: the paper's own " +
+			"words, for when a search passage is not enough. Start at from_page (a page search_library " +
+			"gave, or 1) and read on with next_page until it is absent. A few pages a call, at most " +
+			"about 10,000 tokens. Only papers whose PDF fil has read have text; otherwise the note says " +
+			"why. Read the text here rather than opening the PDF on disk.",
+		Annotations: readOnly("Read a paper's text"),
+	}, t.readPaper)
 }
 
 // ---- search_library ----
@@ -327,6 +342,69 @@ func (t tools) getPaper(ctx context.Context, _ *mcp.CallToolRequest, in paperIn)
 	}
 	for _, c := range p.Sample {
 		out.Sentences = append(out.Sentences, Sentence{Cited: toWork(c.Work), Page: c.Page, Sentence: c.Sentence, Section: c.Section})
+	}
+	return nil, out, nil
+}
+
+// ---- read_paper ----
+
+type readIn struct {
+	Identifier string `json:"identifier" jsonschema:"the paper: its fil_id, as every result carries (or a DOI, OpenAlex ID, arXiv ID, PMID or title), already in the library"`
+	FromPage   int    `json:"from_page,omitempty" jsonschema:"the first page to read, from 1 (default 1)"`
+	Pages      int    `json:"pages,omitempty" jsonschema:"how many pages (default 5, at most 20); fewer come back when they would pass about 10,000 tokens"`
+}
+
+// PageText is one page of a paper's text.
+type PageText struct {
+	Page int    `json:"page" jsonschema:"the page of the PDF, from 1"`
+	Text string `json:"text"`
+	Cut  bool   `json:"cut,omitempty" jsonschema:"the page was too long for one call, and this is its start"`
+}
+
+type readOut struct {
+	Paper      Work       `json:"paper"`
+	TotalPages int        `json:"total_pages,omitempty"`
+	Pages      []PageText `json:"pages"`
+	NextPage   int        `json:"next_page,omitempty" jsonschema:"the page to read next; absent after the last page"`
+	PDFPath    string     `json:"pdf_path,omitempty" jsonschema:"the PDF on the user's disk"`
+	Note       string     `json:"note,omitempty"`
+}
+
+func (t tools) readPaper(ctx context.Context, _ *mcp.CallToolRequest, in readIn) (*mcp.CallToolResult, readOut, error) {
+	pages := in.Pages
+	if pages <= 0 {
+		pages = defaultReadPages
+	}
+	r, err := t.lib.Read(ctx, in.Identifier, library.ReadOptions{From: in.FromPage,
+		Pages: min(pages, maxReadPages), MaxChars: maxReadChars})
+	if err != nil {
+		return nil, readOut{}, toolError(err)
+	}
+	out := readOut{Paper: toWork(r.Work), Pages: []PageText{}, NextPage: r.Next}
+	switch {
+	case r.Text == nil:
+		out.Note = "fil has no text for this paper: its PDF is not in the library, or has not been read yet. " +
+			"get_paper says which; fetch_pdfs downloads and reads an open-access PDF."
+		return nil, out, nil
+	case r.Text.Status != "ok":
+		out.Note = "Its PDF gave no text to read (" + r.Text.Status
+		if r.Text.Reason != "" {
+			out.Note += ": " + r.Text.Reason
+		}
+		out.Note += ")."
+		out.PDFPath = r.Text.File
+		return nil, out, nil
+	}
+	out.TotalPages, out.PDFPath = r.Text.Pages, r.Text.File
+	if len(r.Pages) == 0 {
+		return nil, readOut{}, fmt.Errorf("page %d is past the paper's last page, %d", in.FromPage, r.Text.Pages)
+	}
+	for _, p := range r.Pages {
+		out.Pages = append(out.Pages, PageText{Page: p.Page, Text: p.Text, Cut: p.Cut})
+	}
+	if out.NextPage != 0 {
+		out.Note = fmt.Sprintf("%s. Call again with from_page %d to read on.",
+			library.PageSpan(r.Pages, r.Text.Pages), out.NextPage)
 	}
 	return nil, out, nil
 }

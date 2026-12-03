@@ -46,7 +46,9 @@ most-cited first. neighbours and find_path answer questions about the graph.
 
 The library also keeps the open-access PDFs of its papers, read and searchable.
 search_library finds passages by keyword, with their page: quote them rather than
-paraphrasing from memory. fetch_pdfs downloads more; most papers have no open PDF.
+paraphrasing from memory. read_paper reads a paper's full text, page by page, from a
+page a passage gave: use it, not the PDF file, when a passage is not enough.
+fetch_pdfs downloads more; most papers have no open PDF.
 get_paper tells everything about one paper, including why it has no PDF or text.
 neighbours gives the sentence a paper cites each reference in, when one was found.
 citation_groups names the library's topics, found from its citations alone.
