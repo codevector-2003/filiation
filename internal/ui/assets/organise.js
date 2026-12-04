@@ -621,10 +621,15 @@ function rowMenu(id, x, y) {
 
 function collectionMenu(c, x, y) {
   if (c.folder) {
-    menu(x, y, c.name, [{ label: 'Show its papers', run: () => choosePlace(c.id, false) }]);
+    menu(x, y, c.name, [
+      { label: 'Show its papers', run: () => choosePlace(c.id, false) },
+      { label: 'Show on the citation map', run: () => showCollectionOnMap(c.id) },
+    ]);
     return;
   }
   const items = [
+    { label: 'Show on the citation map', run: () => showCollectionOnMap(c.id) },
+    '-',
     { label: 'New collection inside', run: () => { treeOpen.add(c.id); renderTree({ id: 0, parent: c.id, name: '' }); } },
     { label: 'Rename', run: () => renderTree({ id: c.id, parent: c.parent, name: c.name }) },
     { label: 'Move into…', run: (at) => picker(at, 'move', [], c) },

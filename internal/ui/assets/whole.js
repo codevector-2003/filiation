@@ -12,9 +12,11 @@ const NO_GROUP = '#C9C6BE';
 // The map's own filters, kept per computer. size: what a circle's size says;
 // min: the fewest citations, by that measure, a paper needs to stay bright;
 // fade or hide what is left out; names: how many of the biggest are named;
-// colour: by PDF and seeds, or by citation group; only: one group's anchor.
+// colour: by PDF and seeds, or by citation group; only: one group's anchor;
+// coll: one collection's papers, on a map of their own (collView 'own') or
+// bright in the whole library's ('whole'), with what they link to if collWith.
 const MAP_DEFAULTS = { size: 'here', min: 0, from: 0, to: 0, pdf: true, nopdf: true, mine: false, stubs: true, hide: false, names: 12,
-  colour: 'state', only: '' };
+  colour: 'state', only: '', coll: 0, collView: 'own', collWith: false };
 const mf = { ...MAP_DEFAULTS, mineSet: new Set() };
 const STEPS = [0, 1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
 
@@ -23,6 +25,9 @@ const whole = {
   all: false, shown: [], match: null, picked: -1, near: null, hover: -1,
   scale: 1, x: 0, y: 0, asked: 0, worker: null, queued: false,
   groupOf: null, groups: [], groupsKey: '',
+  // fullXY is the whole library's layout; xy is the one drawn, which on a
+  // collection's own map gives its papers places of their own.
+  fullXY: null, collIn: null, collSet: null, ownXY: null, ownKey: '',
 };
 
 function foldText(s) {
@@ -49,6 +54,7 @@ async function loadWhole() {
   if (g.nodes.length === 0) {
     whole.key = key;
     whole.xy = null;
+    whole.fullXY = null;
     whole.around = null;
     whole.picked = -1;
     note.hidden = false;
@@ -59,13 +65,15 @@ async function loadWhole() {
     return;
   }
   indexGraph();
-  if (key !== whole.key || !whole.xy) {
+  if (key !== whole.key || !whole.fullXY) {
     whole.xy = null;
+    whole.fullXY = null;
+    whole.ownKey = '';
     whole.picked = -1; // positions in the list have moved
     note.hidden = false;
     note.textContent = 'Arranging ' + g.nodes.length.toLocaleString() + ' papers';
     try {
-      whole.xy = await arrange(g, asked);
+      whole.fullXY = await arrange(g, asked);
     } catch (e) {
       if (asked === whole.asked) note.textContent = 'The map could not be arranged: ' + e.message;
       return;
@@ -73,7 +81,20 @@ async function loadWhole() {
     if (asked !== whole.asked) return;
     whole.key = key;
   }
-  note.hidden = true;
+  await placeCollection(asked);
+}
+
+// placeCollection reads the map's collection and lays it out, then draws the
+// map: the end of loading it, and all that changing the collection needs.
+async function placeCollection(asked) {
+  await loadMapCollection(asked);
+  if (asked !== whole.asked) return;
+  if (!await useLayout(asked)) return;
+  const note = $('whole-note');
+  note.hidden = !whole.collIn || whole.collIn.size > 0;
+  note.textContent = 'No papers in this collection yet.';
+  showCollectionChip();
+  if (whole.picked >= 0 && ownMap() && !whole.collSet.has(whole.picked)) dropPick();
   await readFilters(asked);
   if (asked !== whole.asked) return;
   await loadMapGroups();
@@ -138,6 +159,86 @@ function sortByValue() {
     : Array.from({ length: whole.nodes.length }, (_, i) => i).sort((a, b) => measure(b) - measure(a));
 }
 
+// mapCollection is the collection the map is narrowed to, while it still exists.
+function mapCollection() {
+  return mf.coll && collectionById(mf.coll) ? mf.coll : 0;
+}
+
+// ownMap says whether the map shows a collection on its own, laid out afresh.
+function ownMap() {
+  return whole.collSet !== null && mf.collView === 'own';
+}
+
+// loadMapCollection reads which papers are in the map's collection, and those
+// in the collections inside it.
+async function loadMapCollection(asked) {
+  whole.collIn = null;
+  const id = mapCollection();
+  if (id) {
+    const res = await api('/api/papers/ids?' + new URLSearchParams({ collection: id })).catch(() => null);
+    if (asked !== whole.asked) return;
+    if (res) {
+      const at = new Map(whole.nodes.map((n, i) => [n.id, i]));
+      whole.collIn = new Set(res.ids.map((pid) => at.get(pid)).filter((i) => i !== undefined));
+    }
+  }
+  collectionReach();
+}
+
+// collectionReach is the collection's papers, and what they cite and what
+// cites them when the map asks for those too.
+function collectionReach() {
+  if (!whole.collIn) {
+    whole.collSet = null;
+    return;
+  }
+  const set = new Set(whole.collIn);
+  if (mf.collWith) {
+    whole.collIn.forEach((i) => {
+      whole.around[i].cites.forEach((j) => set.add(j));
+      whole.around[i].citedBy.forEach((j) => set.add(j));
+    });
+  }
+  whole.collSet = set;
+}
+
+// useLayout picks the places to draw papers at: the whole library's, or, on a
+// collection's own map, places worked out for its papers alone. It says false
+// when a newer load took over while it worked.
+async function useLayout(asked) {
+  if (!ownMap() || whole.collSet.size === 0) {
+    whole.xy = whole.fullXY;
+    return true;
+  }
+  const list = [...whole.collSet].sort((a, b) => a - b);
+  const key = whole.key + '/' + list.join(',');
+  if (whole.ownKey !== key) {
+    const at = new Map(list.map((i, k) => [i, k]));
+    const edges = whole.edges.filter(([a, b]) => at.has(a) && at.has(b)).map(([a, b]) => [at.get(a), at.get(b)]);
+    const note = $('whole-note');
+    note.hidden = false;
+    note.textContent = 'Arranging ' + list.length.toLocaleString() + ' papers';
+    let sub;
+    try {
+      sub = await arrange({ nodes: list, edges }, asked);
+    } catch (e) {
+      if (asked === whole.asked) note.textContent = 'The map could not be arranged: ' + e.message;
+      return false;
+    }
+    if (asked !== whole.asked) return false;
+    const xy = Float32Array.from(whole.fullXY);
+    list.forEach((i, k) => {
+      xy[2 * i] = sub[2 * k];
+      xy[2 * i + 1] = sub[2 * k + 1];
+    });
+    whole.ownXY = xy;
+    whole.ownKey = key;
+    note.hidden = true;
+  }
+  whole.xy = whole.ownXY;
+  return true;
+}
+
 // passes says whether a paper meets the map's filters.
 function passes(i) {
   const n = whole.nodes[i];
@@ -146,13 +247,15 @@ function passes(i) {
   if (n.pdf ? !mf.pdf : !mf.nopdf) return false;
   if (!mf.stubs && !n.title) return false;
   if (mf.mine && !mf.mineSet.has(i)) return false;
+  if (whole.collSet && !whole.collSet.has(i)) return false;
   const only = onlyGroup();
   if (only >= 0 && whole.groupOf[i] !== only) return false;
   return true;
 }
 
 function mapFiltersOn() {
-  return [mf.min > 0, mf.from > 0 || mf.to > 0, !mf.pdf || !mf.nopdf, mf.mine, !mf.stubs, onlyGroup() >= 0].filter(Boolean).length;
+  return [mf.min > 0, mf.from > 0 || mf.to > 0, !mf.pdf || !mf.nopdf, mf.mine, !mf.stubs, onlyGroup() >= 0, whole.collSet !== null]
+    .filter(Boolean).length;
 }
 
 // loadMapGroups reads the citation groups when the map is coloured by them,
@@ -235,8 +338,12 @@ async function readFilters(asked) {
 }
 
 function setShown() {
-  whole.shown = whole.nodes.map((n, i) => (whole.all || whole.degree[i] >= 2 || n.seed || (whole.match !== null && whole.match.has(i)))
-    && (!mf.hide || passes(i)));
+  // A collection's papers, and what they link to when those are asked for, are
+  // always drawn, however few links they have; on its own map nothing else is.
+  const hide = mf.hide || ownMap();
+  whole.shown = whole.nodes.map((n, i) => (whole.all || whole.degree[i] >= 2 || n.seed || (whole.match !== null && whole.match.has(i))
+    || (whole.collSet !== null && whole.collSet.has(i)))
+    && (!hide || passes(i)));
   let count = 0;
   whole.shown.forEach((on, i) => { if (on && passes(i)) count++; });
   const text = 'Showing ' + count.toLocaleString() + ' of ' + whole.nodes.length.toLocaleString();
@@ -262,8 +369,11 @@ function fitWhole() {
     bottom = Math.max(bottom, whole.xy[2 * i + 1]);
   });
   if (left === Infinity) return;
-  whole.scale = Math.min(2, (box.width - 80) / Math.max(1, right - left), (box.height - 120) / Math.max(1, bottom - top));
-  whole.x = box.width / 2 - (whole.scale * (left + right)) / 2;
+  // A collection's own map may hold a handful of papers: let those fill the
+  // view, leaving room on the right for the names beside them.
+  const names = ownMap() ? 220 : 0;
+  whole.scale = Math.min(ownMap() ? 8 : 2, (box.width - 80 - names) / Math.max(1, right - left), (box.height - 120) / Math.max(1, bottom - top));
+  whole.x = (box.width - names) / 2 - (whole.scale * (left + right)) / 2;
   whole.y = (box.height - 40) / 2 - (whole.scale * (top + bottom)) / 2;
   drawWhole();
 }
@@ -403,7 +513,25 @@ function paperAt(mx, my) {
 
 function wholePane() {
   const known = whole.nodes.filter((n) => n.refs).length;
-  const parts = [el('h2', 'pane-head', 'WHOLE LIBRARY')];
+  const id = whole.collSet ? mapCollection() : 0;
+  const parts = [el('h2', 'pane-head', id ? 'COLLECTION' : 'WHOLE LIBRARY')];
+  if (id) {
+    let among = 0;
+    whole.edges.forEach(([a, b]) => { if (whole.collIn.has(a) && whole.collIn.has(b)) among++; });
+    parts.push(el('div', 'link-title', pathOf(id)));
+    parts.push(el('div', 'link-lead', whole.collIn.size === 0 ? 'No papers in it yet.'
+      : whole.collIn.size.toLocaleString() + (whole.collIn.size === 1 ? ' paper' : ' papers') + ', with '
+      + among.toLocaleString() + (among === 1 ? ' citation' : ' citations') + ' between them.'));
+    if (mf.collWith) parts.push(el('div', 'muted', 'Also drawn: ' + (whole.collSet.size - whole.collIn.size).toLocaleString()
+      + ' papers they cite or that cite them.'));
+    if (whole.collIn.size > 0) parts.push(el('div', 'muted', mf.collView === 'own' ? 'Laid out on their own. Click a paper to see its links.'
+      : 'In their places on the whole library\'s map, the rest faded. Click a paper to see its links.'));
+    if (whole.collIn.size > 0 && among === 0 && !mf.collWith) {
+      parts.push(el('div', 'why', 'None of these papers cite each other here. Turn on With what they cite and what cites them to see what joins them.'));
+    }
+    $('link-pane').replaceChildren(...parts);
+    return;
+  }
   if (whole.nodes.length > 0) {
     parts.push(el('div', 'link-lead', whole.nodes.length.toLocaleString() + ' papers and ' + whole.edges.length.toLocaleString() + ' citations.'));
     parts.push(el('div', 'muted', 'Click a paper to see its links. ' + { here: 'Bigger means cited by more papers here.',
@@ -467,6 +595,7 @@ function findPapers(text) {
     return [];
   }
   const found = whole.byDegree.filter((i) => {
+    if (ownMap() && !whole.collSet.has(i)) return false; // only what this map holds
     const title = foldText(whole.nodes[i].title);
     return words.every((w) => title.includes(w));
   }).slice(0, 6);
@@ -495,6 +624,8 @@ $('whole-all').addEventListener('change', (e) => {
   if (whole.picked >= 0 && !whole.shown[whole.picked]) dropPick();
   fitWhole();
 });
+
+$('whole-coll-off').addEventListener('click', () => mapFilter(() => { mf.coll = 0; }));
 
 $('whole-filter-off').addEventListener('click', () => {
   whole.match = null;
@@ -566,6 +697,7 @@ new ResizeObserver(drawWhole).observe($('whole-view'));
 
 // The filters panel.
 function mapFilter(change) {
+  const before = [mf.coll, mf.collView, mf.collWith].join();
   change();
   try {
     const keep = {};
@@ -575,7 +707,12 @@ function mapFilter(change) {
     // Only a convenience: the map opens with the defaults next time.
   }
   renderMapFilters();
-  if (!whole.xy) return;
+  if (!whole.fullXY) return;
+  if ([mf.coll, mf.collView, mf.collWith].join() !== before) {
+    // The papers on the map change, and on its own map their places.
+    placeCollection(++whole.asked);
+    return;
+  }
   if (mf.colour === 'group' && whole.groupsKey !== whole.key + '/' + groupDetail()) {
     loadMapGroups().then(() => mapFilter(() => {}));
   }
@@ -666,6 +803,7 @@ function renderMapFilters() {
   }
 
   panel.replaceChildren(
+    ...collectionFilter(seg, check),
     ...colours,
     head('SIZE BY'), seg([['here', 'Here'], ['world', 'Worldwide'], ['same', 'Same size']], mf.size, (v) => { mf.size = v; mf.min = 0; }),
     head('SHOW'), least, years,
@@ -676,6 +814,50 @@ function renderMapFilters() {
     head('PAPERS LEFT OUT'), seg([[false, 'Faded'], [true, 'Hidden']], mf.hide, (v) => { mf.hide = v; }),
     head('NAMES'), nameRow, foot);
   if (whole.xy) setShown();
+}
+
+// collectionFilter is the panel's choice of collection: the whole library, or
+// one collection, on a map of its own or bright among everything else.
+function collectionFilter(seg, check) {
+  const choice = el('select', 'mf-coll');
+  choice.setAttribute('aria-label', 'Collection');
+  const all = el('option', '', 'Whole library');
+  all.value = '0';
+  choice.append(all);
+  collections().map((c) => [pathOf(c.id), c.id]).sort((a, b) => a[0].localeCompare(b[0])).forEach(([path, id]) => {
+    const o = el('option', '', path);
+    o.value = String(id);
+    choice.append(o);
+  });
+  choice.value = String(mapCollection());
+  choice.addEventListener('change', () => mapFilter(() => { mf.coll = Number(choice.value); }));
+  const out = [el('div', 'mf-head', 'COLLECTION'), choice];
+  if (collections().length === 0) {
+    out.push(el('div', 'muted mf-note', 'Make a collection in the sidebar to see its own map here.'));
+    return out;
+  }
+  if (mapCollection()) {
+    out.push(seg([['own', 'Its own map'], ['whole', 'In the whole library']], mf.collView, (v) => { mf.collView = v; }),
+      check('With what they cite and what cites them', mf.collWith, (v) => { mf.collWith = v; }));
+  }
+  return out;
+}
+
+// showCollectionChip names the collection in the map's bar, with a way back.
+function showCollectionChip() {
+  const id = whole.collSet ? mapCollection() : 0;
+  $('whole-coll').hidden = !id;
+  if (id) $('whole-coll-text').textContent = pathOf(id);
+}
+
+// showCollectionOnMap opens the map on one collection's own map.
+function showCollectionOnMap(id) {
+  mapFilter(() => {
+    mf.coll = id;
+    mf.collView = 'own';
+  });
+  mapState.mode = 'whole';
+  show('map');
 }
 
 // toggleMapFilters opens or closes the panel; open forces it either way.
