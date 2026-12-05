@@ -29,8 +29,7 @@
   <a href="#two-ways-in">Get started</a> ·
   <a href="docs/MCP.md">AI assistants</a> ·
   <a href="docs/COMMANDS.md">Commands</a> ·
-  <a href="docs/HOW_IT_WORKS.md">How it works</a> ·
-  <a href="#roadmap">Roadmap</a>
+  <a href="docs/HOW_IT_WORKS.md">How it works</a>
 </p>
 
 <p align="center">
@@ -115,17 +114,6 @@ Other assistants, all nine tools, and troubleshooting: **[AI assistants](docs/MC
 - **No model guessing.** Citations come from [OpenAlex](https://openalex.org)'s resolved reference lists, not from a language model reading papers. Search ranks passages with plain keyword scoring, measured on a fixed test set, and runs nothing extra on your machine.
 - **Honest about the data.** Reference lists are rich in the sciences and thin in the humanities, and most papers have no open copy. Filiation says so, paper by paper, rather than looking broken.
 - **One file, nothing to install.** No runtime, no database server, no account, no API key.
-
-## Roadmap
-
-| Milestone | | Status |
-| --- | --- | --- |
-| **The graph** | Follow references under a budget, without duplicates; paths, neighbours, export | Done, v0.1 |
-| **AI assistants** | Your library as MCP tools | Done, v0.2 |
-| **Papers on disk** | Open-access PDFs, full text, and the sentence behind each citation | Done, v0.3 |
-| **Search** | Find the paper that answers your question, ranked by its passages, title and abstract | Done, v0.4 |
-| **The desktop app** | Everything above in a window, for people who don't use a terminal | In progress |
-| **Claim genealogy** | Why each paper cites another, and tracing a claim to its earliest source | Planned |
 
 ## Documentation
 
