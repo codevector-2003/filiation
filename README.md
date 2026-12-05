@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/assets/banner.jpg" width="100%" alt="Filiation: your research library, built from citations">
+  <img src="docs/assets/banner.jpg" width="100%" alt="Filiation: your research paper vault">
 </p>
 
 <h1 align="center"><img src="docs/assets/logo.svg" width="36" alt=""> Filiation</h1>
 
 <p align="center">
-  <strong>Your research library, built from citations, ready for your AI assistant.</strong><br>
+  <strong>Your research paper vault: one folder on your computer with your papers, their PDFs and the citations between them.</strong><br>
   Give it one paper. It follows the references, keeps the open-access PDFs, searches inside them to the page,<br>
   and lets your AI assistant use all of it, on your own machine.
 </p>
