@@ -31,6 +31,7 @@ const DOCS = [
 const GUIDES = [
   { slug: 'zotero-citation-graph', seo: 'Turn your Zotero library into a citation graph', desc: 'Keep Zotero for references and citations. Filiation reads your Zotero library read-only, follows its references, finds the papers it keeps citing that you lack, and keeps their open-access PDFs.' },
   { slug: 'citation-map-alternative', seo: 'A free, open-source citation map that runs on your computer', desc: 'An open-source alternative to citation-map websites: build the map from one paper, keep the PDFs and their text on your own computer, and search them to the page.' },
+  { slug: 'literature-review-citation-map', seo: 'How to do a literature review with a free citation map', desc: 'Citation chaining for your literature review, done for you: start from a few key papers, follow their references backward and their citations forward, see the field as a map, and search the open-access PDFs to the page. Free, open source, on your own computer.' },
   { slug: 'ai-assistant-research-library', seo: 'Let your AI assistant answer from your own papers (MCP)', desc: 'Connect Claude, Cursor, GitHub Copilot or Gemini to your research library over MCP, so answers quote your PDFs with the page each passage came from.' },
 ];
 
