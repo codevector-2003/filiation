@@ -226,8 +226,9 @@ func (c *Client) GetWorksBatch(ctx context.Context, ids []string) (Batch, error)
 	return b, nil
 }
 
-// minSplit is the smallest batch listSplitting still splits. Below it, the IDs
-// are left to GetWorksBatch's single lookups, which are free.
+// minSplit is the smallest half listSplitting makes: a batch too heavy to send
+// and smaller than two halves of it is left to GetWorksBatch's single lookups,
+// which are free.
 const minSplit = 2
 
 // listSplitting lists the works with these OpenAlex IDs in one request, and
@@ -246,10 +247,15 @@ func (c *Client) listSplitting(ctx context.Context, ids []string) ([]model.Hydra
 	if err == nil {
 		return works, nil
 	}
-	if ctx.Err() != nil || !tooHeavy(err) || len(ids) < minSplit*2 {
-		// Not a failure a smaller batch would avoid (OpenAlex down, a 429),
-		// or too small to split: report it, so the caller skips the batch.
+	if ctx.Err() != nil || !tooHeavy(err) {
+		// Not a failure a smaller batch would avoid (OpenAlex down, a 429):
+		// report it, so the caller skips the batch.
 		return nil, fmt.Errorf("openalex: batch of %d: %w", len(ids), err)
+	}
+	if len(ids) < minSplit*2 {
+		// Too heavy, and too small to split: GetWorksBatch looks each ID up on
+		// its own, free, and one work is light enough to send.
+		return nil, nil
 	}
 	half := len(ids) / 2
 	first, err := c.listSplitting(ctx, ids[:half])

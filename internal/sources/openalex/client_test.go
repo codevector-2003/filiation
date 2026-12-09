@@ -493,24 +493,42 @@ func TestGetWorksBatchSplitsABatchCutOff(t *testing.T) {
 	c, f := newTest(t, map[string]route{
 		"/works?filter=openalex_id:W2741809807|W11|W12|W13": {status: 200, body: `{"results":[{"id":"https://openalex.org/W27`},
 		"/works?filter=openalex_id:W2741809807|W11":         {status: 200, fixture: "batch_3.json"},
-		"/works?filter=openalex_id:W12|W13":                 {status: 504},
-		"/works/W11":                                        {status: 404, fixture: "work_404.json"},
-		"/works/W12":                                        {status: 404, fixture: "work_404.json"},
-		"/works/W13":                                        {status: 404, fixture: "work_404.json"},
+		// Too heavy and too small to split: each ID is looked up on its own.
+		"/works?filter=openalex_id:W12|W13": {status: 504},
+		"/works/W11":                        {status: 404, fixture: "work_404.json"},
+		"/works/W12":                        {status: 404, fixture: "work_404.json"},
+		"/works/W13":                        {status: 404, fixture: "work_404.json"},
 	})
 
 	b, err := c.GetWorksBatch(t.Context(), []string{"W2741809807", "W11", "W12", "W13"})
-	if err == nil {
-		t.Fatalf("GetWorksBatch succeeded; want the 504 on a batch too small to split")
+	if err != nil {
+		t.Fatalf("GetWorksBatch: %v; want the 504 on two IDs answered by single lookups", err)
 	}
+	if len(b.Works) != 1 || b.Works[0].OpenAlexID != "W2741809807" {
+		t.Errorf("Works = %v, want W2741809807 from the first half", b.Works)
+	}
+	if strings.Join(b.Missing, ",") != "W11,W12,W13" {
+		t.Errorf("Missing = %v, want W11,W12,W13, each confirmed by a single lookup", b.Missing)
+	}
+	if len(f.calls) != 6 {
+		t.Errorf("calls = %v, want the batch, its two halves and three single lookups", f.calls)
+	}
+}
+
+// A failure a smaller batch would not avoid is reported, not split: OpenAlex
+// being down must not turn one request into dozens.
+func TestGetWorksBatchDoesNotSplitAnOutage(t *testing.T) {
+	t.Parallel()
+	c, f := newTest(t, map[string]route{
+		"/works?filter=openalex_id:W2741809807|W11|W12|W13": {status: 503},
+	})
+
+	_, err := c.GetWorksBatch(t.Context(), []string{"W2741809807", "W11", "W12", "W13"})
 	if !errors.Is(err, errs.ErrTransient) {
 		t.Errorf("error = %v, want ErrTransient", err)
 	}
-	if len(b.Works) != 1 || b.Works[0].OpenAlexID != "W2741809807" {
-		t.Errorf("Works = %v, want W2741809807 from the first half, kept despite the failure", b.Works)
-	}
-	if len(f.calls) != 3 {
-		t.Errorf("calls = %v, want the batch and its two halves", f.calls)
+	if len(f.calls) != 1 {
+		t.Errorf("calls = %v, want only the one batch", f.calls)
 	}
 }
 
