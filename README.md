@@ -20,6 +20,10 @@
 </p>
 
 <p align="center">
+  <a href="https://www.producthunt.com/products/filiation-2?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-filiation-2" target="_blank" rel="noopener noreferrer"><img alt="Filiation - a free, local vault for your research papers | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1351745&amp;theme=light&amp;t=1796807783897"></a>
+</p>
+
+<p align="center">
   <a href="https://codevector-2003.github.io/filiation/"><strong>Website</strong></a> ·
   <a href="https://codevector-2003.github.io/filiation/docs/"><strong>Documentation</strong></a> ·
   <a href="https://github.com/codevector-2003/filiation/releases/latest"><strong>Download</strong></a>
