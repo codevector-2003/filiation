@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="https://www.producthunt.com/products/filiation-2?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-filiation-2" target="_blank" rel="noopener noreferrer"><img alt="Filiation - a free, local vault for your research papers | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1351745&amp;theme=light&amp;t=1796807783897"></a>
+  <a href="https://productwatch.io/products/filiation?utm_source=badge" target="_blank" rel="noopener noreferrer"><img alt="Filiation, featured on ProductWatch" height="54" src="https://productwatch.io/backend/api/v1/badge/featured?productId=4d8a3375-b996-44aa-8dd3-149b17529d16&amp;darkMode=false"></a>
 </p>
 
 <p align="center">
