@@ -453,7 +453,7 @@ func TestSearchByTitleCleansTheQuery(t *testing.T) {
 		t.Errorf("candidates = %v, want an empty non-nil slice", got)
 	}
 
-	if _, err := c.SearchByTitle(t.Context(), " , | * ? ", 5);!errors.Is(err, errs.ErrInvalidInput) {
+	if _, err := c.SearchByTitle(t.Context(), " , | * ? ", 5); !errors.Is(err, errs.ErrInvalidInput) {
 		t.Errorf("empty search error = %v, want ErrInvalidInput", err)
 	}
 }
@@ -482,5 +482,54 @@ func TestAbstractReconstruction(t *testing.T) {
 	}
 	if abstract(nil) != "" {
 		t.Errorf("abstract(nil) should be empty")
+	}
+}
+
+// A batch OpenAlex cuts off is asked for again in halves; IDs a half leaves
+// out go to the free single lookups. Measured 9 Dec 2026: 42 works with the
+// full select came back cut off three times running, 10 were fine.
+func TestGetWorksBatchSplitsABatchCutOff(t *testing.T) {
+	t.Parallel()
+	c, f := newTest(t, map[string]route{
+		"/works?filter=openalex_id:W2741809807|W11|W12|W13": {status: 200, body: `{"results":[{"id":"https://openalex.org/W27`},
+		"/works?filter=openalex_id:W2741809807|W11":         {status: 200, fixture: "batch_3.json"},
+		"/works?filter=openalex_id:W12|W13":                 {status: 504},
+		"/works/W11":                                        {status: 404, fixture: "work_404.json"},
+		"/works/W12":                                        {status: 404, fixture: "work_404.json"},
+		"/works/W13":                                        {status: 404, fixture: "work_404.json"},
+	})
+
+	b, err := c.GetWorksBatch(t.Context(), []string{"W2741809807", "W11", "W12", "W13"})
+	if err == nil {
+		t.Fatalf("GetWorksBatch succeeded; want the 504 on a batch too small to split")
+	}
+	if !errors.Is(err, errs.ErrTransient) {
+		t.Errorf("error = %v, want ErrTransient", err)
+	}
+	if len(b.Works) != 1 || b.Works[0].OpenAlexID != "W2741809807" {
+		t.Errorf("Works = %v, want W2741809807 from the first half, kept despite the failure", b.Works)
+	}
+	if len(f.calls) != 3 {
+		t.Errorf("calls = %v, want the batch and its two halves", f.calls)
+	}
+}
+
+func TestGetWorksBatchSplitsThenLooksUpSingles(t *testing.T) {
+	t.Parallel()
+	c, _ := newTest(t, map[string]route{
+		"/works?filter=openalex_id:W2741809807|W11|W12|W13": {status: 504},
+		"/works?filter=openalex_id:W2741809807|W11":         {status: 200, fixture: "batch_3.json"},
+		"/works?filter=openalex_id:W12|W13":                 {status: 200, body: `{"results":[]}`},
+		"/works/W11":                                        {status: 404, fixture: "work_404.json"},
+		"/works/W12":                                        {status: 404, fixture: "work_404.json"},
+		"/works/W13":                                        {status: 404, fixture: "work_404.json"},
+	})
+
+	b, err := c.GetWorksBatch(t.Context(), []string{"W2741809807", "W11", "W12", "W13"})
+	if err != nil {
+		t.Fatalf("GetWorksBatch: %v", err)
+	}
+	if len(b.Works) != 1 || strings.Join(b.Missing, ",") != "W11,W12,W13" {
+		t.Errorf("Works = %d, Missing = %v; want 1 and W11,W12,W13", len(b.Works), b.Missing)
 	}
 }

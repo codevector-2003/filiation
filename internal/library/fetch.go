@@ -102,6 +102,11 @@ func (l *Library) Fetch(ctx context.Context, opts FetchOptions) (Fetched, error)
 	if _, err := l.Scan(ctx); err != nil {
 		return res, err
 	}
+	repaired, err := l.repairStubsWithPDF(ctx)
+	res.Hydrated += repaired
+	if err != nil {
+		return res, err
+	}
 	located, err := l.LocatePDFs(ctx, LocateOptions{})
 	res.Located = located
 	if err != nil {
@@ -115,10 +120,12 @@ func (l *Library) Fetch(ctx context.Context, opts FetchOptions) (Fetched, error)
 	for i, job := range todo {
 		ids[i] = job.FilID
 	}
-	if res.Hydrated, err = l.hydrateStubs(ctx, ids); err != nil {
+	hydrated, err := l.hydrateStubs(ctx, ids)
+	res.Hydrated += hydrated
+	if err != nil {
 		return res, err
 	}
-	if res.Hydrated > 0 {
+	if hydrated > 0 {
 		// Hydrating can fold one listed paper into another — a retired
 		// OpenAlex ID and its survivor were both on the list — and the two
 		// jobs would download one paper twice. Ask again: the folded record
@@ -203,6 +210,17 @@ func (l *Library) FetchOne(ctx context.Context, input string) (FetchedPaper, err
 	if err != nil {
 		return FetchedPaper{}, err
 	}
+	if hasPDF(files) && !w.IsStub() {
+		// A PDF downloaded while the paper was known only by ID sits in an
+		// "Unknown-nd-Untitled" folder; now that it has a title, name it.
+		if _, err := l.ensureFolder(ctx, w); err == nil {
+			if files, err = l.db.FilesOf(ctx, w.FilID); err != nil {
+				return FetchedPaper{}, err
+			}
+		} else if ctx.Err() != nil {
+			return FetchedPaper{}, ctx.Err()
+		}
+	}
 	for _, f := range files {
 		if !f.Missing && isPDFPath(f.Path) {
 			return l.withText(ctx, FetchedPaper{Work: w, File: l.files.Abs(f.Path), Already: true})
@@ -256,6 +274,47 @@ func (l *Library) hydrateStubs(ctx context.Context, filIDs []string) (int, error
 		return res.Hydrated, ctx.Err()
 	}
 	return res.Hydrated, nil
+}
+
+// repairStubsWithPDF fetches the metadata of papers that have a PDF on disk
+// but were never fetched, and renames their "Unknown-nd-Untitled" folders.
+//
+// They are what a failed hydrateStubs leaves behind: the download went ahead,
+// so the paper is no longer on the list of works to fetch, and nothing else
+// would ever give it a title. A folder that cannot be renamed now (a PDF open
+// on Windows, say) keeps its name until the next run; only cancelling is an
+// error.
+func (l *Library) repairStubsWithPDF(ctx context.Context) (int, error) {
+	rows, err := l.db.List(ctx, store.ListQuery{WithPDF: true})
+	if err != nil {
+		return 0, err
+	}
+	var ids []string
+	for _, r := range rows {
+		if !r.Hydrated && r.OpenAlexID != "" {
+			ids = append(ids, r.FilID)
+		}
+	}
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	n, err := l.hydrateStubs(ctx, ids)
+	if err != nil {
+		return n, err
+	}
+	for _, id := range ids {
+		w, err := l.workWithAuthors(ctx, id)
+		if err != nil {
+			return n, err
+		}
+		if w.IsStub() {
+			continue // still not fetched: the next run tries again
+		}
+		if _, err := l.ensureFolder(ctx, w); err != nil && ctx.Err() != nil {
+			return n, ctx.Err()
+		}
+	}
+	return n, nil
 }
 
 func (l *Library) workWithAuthors(ctx context.Context, filID string) (model.Work, error) {
@@ -428,6 +487,16 @@ func fileBase(version string) string {
 }
 
 func isPDFPath(p string) bool { return strings.EqualFold(filepath.Ext(p), ".pdf") }
+
+// hasPDF reports whether any of files is a PDF still on disk.
+func hasPDF(files []store.File) bool {
+	for _, f := range files {
+		if !f.Missing && isPDFPath(f.Path) {
+			return true
+		}
+	}
+	return false
+}
 
 func (f *Fetched) add(p FetchedPaper) {
 	f.Tried++

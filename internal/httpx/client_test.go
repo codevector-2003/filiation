@@ -411,3 +411,61 @@ func TestBackoffAndJitter(t *testing.T) {
 		}
 	}
 }
+
+// OpenAlex sometimes ends a large response early with a 200 (measured 9 Dec
+// 2026). With Valid set, that is a retry, and the cut-off body is not cached.
+func TestIncompleteBodyIsRetriedAndNotCached(t *testing.T) {
+	t.Parallel()
+	cache, err := NewDirCache(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid := func(b []byte) bool { return strings.HasSuffix(string(b), "}") }
+	c, s, _ := newTest(t, Options{Cache: cache, Valid: valid},
+		reply{status: 200, body: `{"results":[{"id"`},
+		reply{status: 200, body: `{"results":[]}`})
+
+	body, err := c.Get(t.Context(), "https://api.openalex.org/works?filter=x")
+	if err != nil || string(body) != `{"results":[]}` {
+		t.Fatalf("Get = %q, %v; want the complete second body", body, err)
+	}
+	if s.calls() != 2 {
+		t.Errorf("calls = %d, want 2", s.calls())
+	}
+	if got, ok, _ := cache.Get("https://api.openalex.org/works?filter=x", 0); !ok || string(got) != `{"results":[]}` {
+		t.Errorf("cached = %q (%v), want only the complete body", got, ok)
+	}
+}
+
+func TestIncompleteBodyGivesUpAsIncomplete(t *testing.T) {
+	t.Parallel()
+	c, _, _ := newTest(t, Options{MaxRetries: -1, Valid: func([]byte) bool { return false }},
+		reply{status: 200, body: `{"results":[`})
+
+	_, err := c.Get(t.Context(), "https://api.openalex.org/works?filter=x")
+	if !errors.Is(err, ErrIncomplete) || !errors.Is(err, errs.ErrTransient) {
+		t.Errorf("error = %v, want ErrIncomplete and ErrTransient", err)
+	}
+}
+
+// A cut-off body cached by an earlier version must not be served for a week.
+func TestInvalidCachedBodyIsRefetched(t *testing.T) {
+	t.Parallel()
+	cache, err := NewDirCache(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cache.Put("https://api.openalex.org/works/W1", []byte(`{"id"`)); err != nil {
+		t.Fatal(err)
+	}
+	valid := func(b []byte) bool { return strings.HasSuffix(string(b), "}") }
+	c, s, _ := newTest(t, Options{Cache: cache, Valid: valid}, reply{status: 200, body: `{"id":"W1"}`})
+
+	body, err := c.Get(t.Context(), "https://api.openalex.org/works/W1")
+	if err != nil || string(body) != `{"id":"W1"}` {
+		t.Errorf("Get = %q, %v; want a fresh request", body, err)
+	}
+	if s.calls() != 1 {
+		t.Errorf("calls = %d, want 1", s.calls())
+	}
+}
