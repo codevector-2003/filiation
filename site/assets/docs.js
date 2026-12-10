@@ -20,7 +20,8 @@
     g.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) choose(group, b.dataset.tab); });
     let saved = null;
     try { saved = localStorage.getItem('fil-docs-' + group); } catch (err) { /* private window */ }
-    const want = saved || (group === 'os' ? window.filOS : null);
+    const asked = group === 'os' && new URLSearchParams(location.search).get('download') === 'macos' ? 'macos' : null;
+    const want = asked || saved || (group === 'os' ? window.filOS : null);
     if (want && g.querySelector('[data-tab="' + want + '"]')) choose(group, want);
   });
 
