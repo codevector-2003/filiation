@@ -46,6 +46,10 @@ func HTTPOptions(contact string, cache httpx.Cache) httpx.Options {
 		Contact:       contact,
 		ContactParam:  "mailto",
 		Cache:         cache,
+		// Every OpenAlex answer is JSON. A large batch is sometimes cut off
+		// mid-record with a 200; this makes that a retry, not a cached
+		// decode error.
+		Valid: json.Valid,
 	}
 }
 
@@ -187,15 +191,15 @@ func (c *Client) GetWorksBatch(ctx context.Context, ids []string) (Batch, error)
 	found := make(map[string]bool, len(requested))
 	for start := 0; start < len(requested); start += MaxBatch {
 		chunk := requested[start:min(start+MaxBatch, len(requested))]
-		works, err := c.list(ctx, "openalex_id:"+strings.Join(chunk, "|"), len(chunk))
-		if err != nil {
-			return b, fmt.Errorf("openalex: batch of %d: %w", len(chunk), err)
-		}
+		works, err := c.listSplitting(ctx, chunk)
 		for _, w := range works {
 			if !found[w.OpenAlexID] {
 				found[w.OpenAlexID] = true
 				b.Works = append(b.Works, w)
 			}
+		}
+		if err != nil {
+			return b, err
 		}
 	}
 
@@ -220,6 +224,56 @@ func (c *Client) GetWorksBatch(ctx context.Context, ids []string) (Batch, error)
 		}
 	}
 	return b, nil
+}
+
+// minSplit is the smallest half listSplitting makes: a batch too heavy to send
+// and smaller than two halves of it is left to GetWorksBatch's single lookups,
+// which are free.
+const minSplit = 2
+
+// listSplitting lists the works with these OpenAlex IDs in one request, and
+// if that keeps failing transiently, in two halves, and so on down.
+//
+// Measured 9 Dec 2026: with the full field list, a batch of 42 works came
+// back as a 200 cut off mid-record three times running, and halves of 21
+// timed out with a 504, while a batch of 10 was fine. How much a batch weighs
+// depends on its papers (long author lists, abstracts), not only its size, so
+// no fixed batch size is safe. Halving costs one credit per extra request.
+//
+// An ID a half leaves out is not an error: GetWorksBatch looks it up on its
+// own. Works found before a failure are returned with the error.
+func (c *Client) listSplitting(ctx context.Context, ids []string) ([]model.HydratedWork, error) {
+	works, err := c.list(ctx, "openalex_id:"+strings.Join(ids, "|"), len(ids))
+	if err == nil {
+		return works, nil
+	}
+	if ctx.Err() != nil || !tooHeavy(err) {
+		// Not a failure a smaller batch would avoid (OpenAlex down, a 429):
+		// report it, so the caller skips the batch.
+		return nil, fmt.Errorf("openalex: batch of %d: %w", len(ids), err)
+	}
+	if len(ids) < minSplit*2 {
+		// Too heavy, and too small to split: GetWorksBatch looks each ID up on
+		// its own, free, and one work is light enough to send.
+		return nil, nil
+	}
+	half := len(ids) / 2
+	first, err := c.listSplitting(ctx, ids[:half])
+	if err != nil {
+		return first, err
+	}
+	second, err := c.listSplitting(ctx, ids[half:])
+	return append(first, second...), err
+}
+
+// tooHeavy says whether a failed list request looks like its answer was too
+// big to send: cut off mid-body, or a 504 from the gateway timing out on it.
+func tooHeavy(err error) bool {
+	if errors.Is(err, httpx.ErrIncomplete) {
+		return true
+	}
+	var se *httpx.StatusError
+	return errors.As(err, &se) && se.StatusCode == http.StatusGatewayTimeout
 }
 
 // Located is what GetLocations found.
