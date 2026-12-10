@@ -25,6 +25,10 @@
 /* Hero */
 .hero { padding: 72px 0 88px; }
 .hero h1 { margin: 0; font-size: 58px; line-height: 1.05; font-weight: 700; }
+.featured-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.featured-badges a { display: block; line-height: 0; border-radius: 10px; }
+.featured-badges a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.featured-badges img { display: block; height: 54px; width: auto; max-width: 250px; }
 .platforms { margin-top: 6px; }
 .platforms .label:not(:first-child) { margin-top: 6px; }
 .shot-card { margin: 0; padding: 0; overflow: hidden; }

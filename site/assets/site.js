@@ -5,6 +5,8 @@
 (() => {
   const REPO = 'codevector-2003/filiation';
   const RELEASES = 'https://github.com/' + REPO + '/releases/latest';
+  // The site's root, from this script's own address: …/assets/site.js.
+  const ROOT = ((document.currentScript && document.currentScript.src) || '').replace(/assets\/site\.js.*$/, '');
 
   // Copy buttons copy the text of the code beside them.
   document.addEventListener('click', (e) => {
@@ -80,7 +82,7 @@
   const fileURL = (v, name) => 'https://github.com/' + REPO + '/releases/download/v' + v + '/' + name;
   const known = {
     cli: { windows: 'fil_' + KNOWN + '_windows_amd64.zip', macos: 'fil_' + KNOWN + '_darwin_arm64.tar.gz', linux: 'fil_' + KNOWN + '_linux_amd64.tar.gz' },
-    app: { windows: 'Filiation-Setup-' + KNOWN + '-windows-amd64.exe' },
+    app: { windows: 'Filiation-Setup-' + KNOWN + '-windows-amd64.exe', macos: 'Filiation-' + KNOWN + '-macos-universal.dmg' },
   };
   const urls = (set) => Object.fromEntries(Object.entries(set).map(([k, name]) => [k, fileURL(KNOWN, name)]));
   window.filAssets = { cli: urls(known.cli), app: urls(known.app) };
@@ -98,8 +100,8 @@
       macos: find(/^fil_.*_darwin_arm64\.tar\.gz$/),
       linux: find(/^fil_.*_linux_amd64\.tar\.gz$/),
     };
-    // The macOS disk image is linked only once GitHub lists one: releases
-    // before it have none, so there is no fallback name above (D39).
+    // Releases before 0.4.5 have no macOS disk image (D39); KNOWN, written
+    // at deploy, is always a later one.
     const app = {
       windows: find(/^Filiation-Setup-.*-windows-amd64\.exe$/),
       macos: find(/^Filiation-.*-macos-universal\.dmg$/),
@@ -111,10 +113,48 @@
       const asset = (a.dataset.download === 'app' ? app : cli)[which];
       if (asset) a.href = asset.browser_download_url;
     });
+    document.dispatchEvent(new CustomEvent('fil:assets'));
     if (version) {
       window.filVersion = version;
       document.querySelectorAll('[data-version]').forEach((el) => { el.textContent = el.dataset.version.replace('{v}', version); });
       document.dispatchEvent(new CustomEvent('fil:version', { detail: version }));
     }
   }).catch(() => {});
+
+  // The macOS app is not notarised (D39), so the first time it opens macOS
+  // warns that it cannot check it. A macOS download therefore goes by the
+  // install page, whose notice says what to do, and starts there. On the
+  // install page itself the download simply starts.
+  const notice = document.getElementById('macos-first-open');
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-download="app"]');
+    if (!a || (a.dataset.os || os) !== 'macos' || !/\.dmg$/.test(a.href)) return;
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (notice) {
+      setTimeout(showNotice, 0);
+      return;
+    }
+    e.preventDefault();
+    location.href = ROOT + 'docs/install/?download=macos#macos-first-open';
+  });
+  function showNotice() {
+    const started = document.getElementById('macos-started');
+    if (started) started.hidden = false;
+    notice.classList.add('flash');
+    notice.scrollIntoView({ block: 'center' });
+  }
+  if (notice && new URLSearchParams(location.search).get('download') === 'macos') {
+    let done = false;
+    const start = () => {
+      const url = window.filAssets.app.macos;
+      if (done || !url) return;
+      done = true;
+      location.href = url;
+      showNotice();
+    };
+    // Once GitHub has named the newest disk image, or after a moment with
+    // the one the page knows; by then docs.js has shown the macOS tab.
+    document.addEventListener('fil:assets', start, { once: true });
+    setTimeout(start, 1500);
+  }
 })();

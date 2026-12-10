@@ -1,0 +1,57 @@
+<!--
+title: How to do a literature review with a free citation map
+short: Literature review with a citation map
+intro: A literature review starts from a few papers you trust and follows their citations, back to what they build on and forward to what came after. Filiation does that following for you, keeps the open-access PDFs, and shows the field as a map, free and on your own computer.
+-->
+<h2 class="serif" id="chaining">Follow the citations, not just the search results</h2>
+<p>Keyword search finds papers that use your words. It misses the classic that used different ones, and the paper everyone in your field cites. Following citations, sometimes called citation chaining or snowballing, finds those. It goes in two directions:</p>
+<ul class="ticks">
+<li><b>Backward:</b> the papers your key papers cite. This is where their ideas came from.</li>
+<li><b>Forward:</b> the papers that cite your key papers. This is where the ideas went, and what is new.</li>
+</ul>
+<p>Done by hand, that means reading reference lists one by one and copying titles into a search box. Filiation reads the reference lists for you, from <a href="https://openalex.org">OpenAlex</a>, an open index of the world's research, and puts every paper and citation into one map.</p>
+
+<h2 class="serif" id="seeds">1. Start from a few papers you trust</h2>
+<p>Pick three to five papers at the heart of your topic: the paper your supervisor gave you, a recent review, the paper your thesis builds on. Add each by its DOI, arXiv ID or title. In the app, paste it into the search box at the top. On the command line:</p>
+<div class="code"><code>fil add 10.7717/peerj.4375
+fil add arXiv:1706.03762</code><button class="copy" type="button">Copy</button></div>
+<p>Each paper comes in with its whole reference list. If you keep your papers in Zotero, bring the library in instead: Filiation reads it without changing it. See <a href="{{root}}guides/zotero-citation-graph/">Turn your Zotero library into a citation graph</a>.</p>
+
+<h2 class="serif" id="backward">2. Go backward: find the papers your field builds on</h2>
+<div class="code"><code>fil expand --max-nodes 300</code><button class="copy" type="button">Copy</button></div>
+<p>Expanding fetches the papers your library cites but does not have yet, <b>most shared first</b>: a paper cited by three of your seed papers comes before one cited by only one. Those shared references are usually the foundational papers of the field, the ones a reviewer expects you to know. The budget keeps the library from growing too large; run it again to go further.</p>
+
+<h2 class="serif" id="forward">3. Go forward: find what came after</h2>
+<p>In the app, right-click a key paper and choose <b>Bring in papers around it</b>. Filiation brings in the papers that cite it, most cited first, and you choose how many. This is how you find recent work, follow-ups and critiques that a reference list can never show, because they were written later.</p>
+
+<h2 class="serif" id="map">4. Read the map</h2>
+<p>Open the <b>Citation map</b> to see the whole library at once.</p>
+<ul class="ticks">
+<li><b>Big circles are the papers cited most</b> within your library: the core of the field.</li>
+<li><b>Suggested groups</b> find the topics in your library from citations alone, papers that cite each other more than the rest. They often match the sections of a literature review.</li>
+<li><b>The map around one paper</b> shows what it cites and what cites it, so you can see where it sits.</li>
+<li><b>The path between two papers</b> shows the chain of citations that links them: how one line of work led to another.</li>
+</ul>
+<div class="code"><code>fil groups
+fil neighbours 10.7717/peerj.4375 --context
+fil path 10.7717/peerj.4375 arXiv:1706.03762</code><button class="copy" type="button">Copy</button></div>
+<p><span class="ic">--context</span> shows the sentence each reference is cited in, so you can see why a paper cites another before you open it.</p>
+
+<h2 class="serif" id="read">5. Get the PDFs and search inside them</h2>
+<div class="code"><code>fil fetch
+fil search "sample size"</code><button class="copy" type="button">Copy</button></div>
+<p>Filiation downloads every PDF that is legally free to read, and only those: it never touches paywalled copies. For the rest, add the PDFs you already have. Search then looks inside every paper and takes you to the page each passage is on, which is far faster than opening forty PDFs to find the one that measured what you need.</p>
+
+<h2 class="serif" id="organise">6. Keep it organised</h2>
+<p>Star the papers you will cite, file them into collections that follow the sections of your review, and label them as you read. Everything stays in one folder on your computer: no account, nothing to lose if a website changes its plans, and the graph exports as GraphML for Gephi, Cytoscape or NetworkX.</p>
+
+<h2 class="serif" id="ai">Optional: ask your AI assistant, with page numbers</h2>
+<p>If you use Claude, GitHub Copilot, Cursor or Gemini CLI, connect it to your library over MCP. The assistant can then search your papers, read them page by page and quote them with the page each passage came from, so every claim can be checked against the paper. Filiation runs no AI model itself. See <a href="{{root}}guides/ai-assistant-research-library/">Let your AI assistant answer from your own papers</a>.</p>
+
+<h2 class="serif" id="honest">Worth knowing first</h2>
+<ul class="ticks">
+<li><b>Coverage depends on the field.</b> OpenAlex has reference lists for most papers in medicine, physics and computer science, and far fewer in the humanities, where the map may stop after one step. Filiation marks every paper whose references are unknown, so you can tell the data from a fault.</li>
+<li><b>Open-access PDFs are uneven too.</b> Roughly half of physics papers have a free copy; in the humanities, almost none do.</li>
+<li><b>It is not a screening tool for systematic reviews.</b> If you follow PRISMA and need to screen thousands of records with a second reviewer, tools such as Rayyan or Covidence are made for that. Filiation is for finding and understanding the literature, and works well beside them.</li>
+<li><b>Websites such as Connected Papers, ResearchRabbit and Litmaps</b> are a quick way to explore in the browser, with nothing to install. Filiation is the free, open-source choice when you want the map, the PDFs and their text on your own computer.</li>
+</ul>

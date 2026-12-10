@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/assets/banner.jpg" width="100%" alt="Filiation: your research library, built from citations">
+  <img src="docs/assets/banner.jpg" width="100%" alt="Filiation: your research paper vault">
 </p>
 
 <h1 align="center"><img src="docs/assets/logo.svg" width="36" alt=""> Filiation</h1>
 
 <p align="center">
-  <strong>Your research library, built from citations, ready for your AI assistant.</strong><br>
+  <strong>Your research paper vault: one folder on your computer with your papers, their PDFs and the citations between them.</strong><br>
   Give it one paper. It follows the references, keeps the open-access PDFs, searches inside them to the page,<br>
   and lets your AI assistant use all of it, on your own machine.
 </p>
@@ -20,6 +20,11 @@
 </p>
 
 <p align="center">
+  <a href="https://www.producthunt.com/products/filiation-2?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-filiation-2" target="_blank" rel="noopener noreferrer"><img alt="Filiation - a free, local vault for your research papers | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1351745&amp;theme=light&amp;t=1796807783897"></a>
+  <a href="https://productwatch.io/products/filiation?utm_source=badge" target="_blank" rel="noopener noreferrer"><img alt="Filiation, featured on ProductWatch" height="54" src="https://productwatch.io/backend/api/v1/badge/featured?productId=4d8a3375-b996-44aa-8dd3-149b17529d16&amp;darkMode=false"></a>
+</p>
+
+<p align="center">
   <a href="https://codevector-2003.github.io/filiation/"><strong>Website</strong></a> ·
   <a href="https://codevector-2003.github.io/filiation/docs/"><strong>Documentation</strong></a> ·
   <a href="https://github.com/codevector-2003/filiation/releases/latest"><strong>Download</strong></a>
@@ -29,8 +34,7 @@
   <a href="#two-ways-in">Get started</a> ·
   <a href="docs/MCP.md">AI assistants</a> ·
   <a href="docs/COMMANDS.md">Commands</a> ·
-  <a href="docs/HOW_IT_WORKS.md">How it works</a> ·
-  <a href="#roadmap">Roadmap</a>
+  <a href="docs/HOW_IT_WORKS.md">How it works</a>
 </p>
 
 <p align="center">
@@ -115,17 +119,6 @@ Other assistants, all nine tools, and troubleshooting: **[AI assistants](docs/MC
 - **No model guessing.** Citations come from [OpenAlex](https://openalex.org)'s resolved reference lists, not from a language model reading papers. Search ranks passages with plain keyword scoring, measured on a fixed test set, and runs nothing extra on your machine.
 - **Honest about the data.** Reference lists are rich in the sciences and thin in the humanities, and most papers have no open copy. Filiation says so, paper by paper, rather than looking broken.
 - **One file, nothing to install.** No runtime, no database server, no account, no API key.
-
-## Roadmap
-
-| Milestone | | Status |
-| --- | --- | --- |
-| **The graph** | Follow references under a budget, without duplicates; paths, neighbours, export | Done, v0.1 |
-| **AI assistants** | Your library as MCP tools | Done, v0.2 |
-| **Papers on disk** | Open-access PDFs, full text, and the sentence behind each citation | Done, v0.3 |
-| **Search** | Find the paper that answers your question, ranked by its passages, title and abstract | Done, v0.4 |
-| **The desktop app** | Everything above in a window, for people who don't use a terminal | In progress |
-| **Claim genealogy** | Why each paper cites another, and tracing a claim to its earliest source | Planned |
 
 ## Documentation
 

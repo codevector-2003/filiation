@@ -1,8 +1,9 @@
 // Updating the app (D38). Once a day, and when asked from the Help menu, the
 // app asks GitHub for the latest version. A newer one shows a note in the
-// title bar; on Windows, where Setup installed the app, Update and restart
-// downloads it, checks it, saves the tabs, and lets Setup put the new version
-// in place and open it. Elsewhere the note offers the download page.
+// title bar. On Windows, where Setup installed the app, and on macOS, where
+// the app sits in a folder it can write to, Update and restart downloads it,
+// checks it, saves the tabs, and puts the new version in place and opens it.
+// Elsewhere the note offers the download page.
 'use strict';
 
 const upd = {
@@ -131,7 +132,9 @@ function updatePanel() {
   } else {
     parts.push(el('span', '', bar.platform === 'windows'
       ? 'This copy was not installed by Setup, so it cannot update itself: download the new version, and install it over this one.'
-      : 'On this system the app cannot update itself yet: download the new version, and replace this one with it.'));
+      : bar.platform === 'darwin'
+        ? 'This copy cannot update itself because it is not in a folder it can change. Drag Filiation into your Applications folder and open it from there; updates then install themselves. For now, download the new version and replace this one with it.'
+        : 'On this system the app cannot update itself yet: download the new version, and replace this one with it.'));
     actions.append(button('Open the download page', 'btn primary', () => { closePop(); openOutside(i.page); }));
   }
   actions.append(button('Later', 'btn', closePop));
@@ -189,7 +192,8 @@ function failUpdate(title, why, label, run) {
   drawUpdate();
 }
 
-// installUpdate saves the tabs, hands over to Setup, and closes the window.
+// installUpdate saves the tabs, hands over to Setup (Windows) or the swap
+// (macOS), and closes the window.
 async function installUpdate() {
   await flushTabs();
   tabs.frozen = true; // nothing is saved while Setup replaces the app

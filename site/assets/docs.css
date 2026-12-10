@@ -26,6 +26,12 @@
 [data-panel][hidden] { display: none; }
 .note { display: flex; gap: 12px; margin: 0 0 18px; padding: 14px 16px; border-radius: 8px; background: var(--accent-soft); font-size: 15px; line-height: 1.6; color: var(--accent-text); max-width: 728px; }
 .note.warn { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); color: var(--text-2); }
+.dl-started { font-weight: 600; color: var(--accent-text); }
+.note.flash { animation: note-flash 1.6s ease-out 1; }
+@keyframes note-flash { 0%, 30% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .note.flash { animation: none; } }
+.note ol { margin: 8px 0; padding-left: 20px; }
+.note ol li { margin: 2px 0; }
 .note .ico { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; margin-top: 1px; }
 .note.info .ico { background: transparent; color: var(--accent-text); border: 1.5px solid currentColor; }
 .steps { max-width: 760px; margin: 0; padding: 0; list-style: none; counter-reset: step; }

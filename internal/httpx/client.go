@@ -94,6 +94,13 @@ type Options struct {
 	// Transport replaces the network. Tests pass a stub here so that no unit
 	// test touches the network; production leaves it nil.
 	Transport http.RoundTripper
+
+	// Valid, if set, checks a 2xx body before it is returned or cached. A body
+	// it rejects is treated as a transient failure: retried, never cached, and
+	// a cached copy it rejects is ignored. OpenAlex sometimes ends a large
+	// response early with a 200, and a truncated body cached for a week would
+	// fail every retry with it.
+	Valid func(body []byte) bool
 }
 
 // Client is the only way anything in Filiation makes an HTTP request. See the
@@ -179,7 +186,7 @@ func (c *Client) Get(ctx context.Context, rawURL string) ([]byte, error) {
 	// address has no business being written into file headers on disk.
 	key := rawURL
 	if c.opts.Cache != nil {
-		if body, ok, err := c.opts.Cache.Get(key, c.opts.CacheMaxAge); err == nil && ok {
+		if body, ok, err := c.opts.Cache.Get(key, c.opts.CacheMaxAge); err == nil && ok && c.valid(body) {
 			return body, nil
 		}
 	}
@@ -254,6 +261,9 @@ func (c *Client) do(ctx context.Context, key, reqURL string) ([]byte, error) {
 	}
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		if !c.valid(body) {
+			return nil, fmt.Errorf("httpx: GET %s: %w (%d bytes): %w", key, ErrIncomplete, len(body), errs.ErrTransient)
+		}
 		return body, nil
 	}
 	return nil, &StatusError{
@@ -262,6 +272,15 @@ func (c *Client) do(ctx context.Context, key, reqURL string) ([]byte, error) {
 		RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), time.Now()),
 		Body:       snippet(body),
 	}
+}
+
+// ErrIncomplete marks a 2xx body that Options.Valid rejected: the server ended
+// the response early. It is always also errs.ErrTransient.
+var ErrIncomplete = errors.New("incomplete response")
+
+// valid applies Options.Valid; with none set, every body is valid.
+func (c *Client) valid(body []byte) bool {
+	return c.opts.Valid == nil || c.opts.Valid(body)
 }
 
 // withContact adds the contact to the query, if configured.
