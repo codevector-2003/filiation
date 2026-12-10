@@ -32,7 +32,7 @@ func TestUpdateRoutes(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	started := ""
-	u := &update.Updater{Current: "0.4.3", Source: &github.Client{Base: srv.URL}, Dir: t.TempDir(), CanInstall: true,
+	u := &update.Updater{Current: "0.4.3", OS: "windows", Source: &github.Client{Base: srv.URL}, Dir: t.TempDir(), CanInstall: true,
 		Start: func(path string, _ ...string) error { started = path; return nil }}
 	h := New(Options{Version: "0.4.3", Updater: u})
 

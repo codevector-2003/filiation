@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/menu"
@@ -39,19 +40,51 @@ var version = "dev"
 // only, a stand-in set with -ldflags "-X main.updateAPI=…".
 var updateAPI = github.DefaultBase
 
-// installedBySetup says whether this copy can update itself: on Windows,
-// installed by Setup, whose uninstaller sits beside it. A copy built or
-// unpacked by hand is offered the download page instead (D38).
-func installedBySetup() bool {
-	if runtime.GOOS != "windows" {
-		return false
-	}
+// canUpdateItself says whether this copy can update itself (D38). On
+// Windows: installed by Setup, whose uninstaller sits beside it. On macOS:
+// a Filiation.app in a folder this user can write to, such as Applications,
+// and not one opened straight from the disk image or moved aside by macOS
+// (App Translocation), which is read-only. Any other copy is offered the
+// download page instead.
+func canUpdateItself() bool {
 	exe, err := os.Executable()
 	if err != nil {
 		return false
 	}
-	_, err = os.Stat(filepath.Join(filepath.Dir(exe), "unins000.exe"))
-	return err == nil
+	switch runtime.GOOS {
+	case "windows":
+		_, err = os.Stat(filepath.Join(filepath.Dir(exe), "unins000.exe"))
+		return err == nil
+	case "darwin":
+		app := appBundle()
+		if app == "" || strings.Contains(app, "/AppTranslocation/") || strings.HasPrefix(app, "/Volumes/") {
+			return false
+		}
+		f, err := os.CreateTemp(filepath.Dir(app), ".filiation-write-test-")
+		if err != nil {
+			return false
+		}
+		f.Close()
+		os.Remove(f.Name())
+		return true
+	}
+	return false
+}
+
+// appBundle is the Filiation.app this copy runs from on macOS, or "".
+func appBundle() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	app := filepath.Dir(filepath.Dir(filepath.Dir(exe))) // …/Filiation.app/Contents/MacOS/Filiation
+	if filepath.Ext(app) != ".app" {
+		return ""
+	}
+	return app
 }
 
 func main() {
@@ -65,8 +98,9 @@ func main() {
 			Current:    version,
 			Source:     &github.Client{Base: updateAPI, UserAgent: "Filiation/" + version},
 			Dir:        filepath.Join(dir, "updates"),
-			CanInstall: installedBySetup(),
+			CanInstall: canUpdateItself(),
 			Arch:       runtime.GOARCH,
+			App:        appBundle(),
 		}
 	}
 	var appCtx context.Context

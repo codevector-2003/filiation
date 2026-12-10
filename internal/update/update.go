@@ -1,8 +1,13 @@
 // Package update keeps the desktop app up to date (D38). It asks GitHub for
-// the latest release, says whether it is newer than the app, and on Windows,
-// where the app was installed by Setup, downloads that release's installer,
+// the latest release and says whether it is newer than the app. On Windows,
+// where the app was installed by Setup, it downloads that release's installer,
 // checks it against the release's checksums, and starts it to install the new
-// version over this one and open it again.
+// version over this one and open it again. On macOS it downloads the disk
+// image, checks it the same way, copies the new Filiation.app out of it beside
+// this one, and once the app has quit swaps the two and opens the new one.
+// A download made by the app itself carries no quarantine flag, as a browser's
+// does, so the app is not notarised (D39) yet an update opens without macOS's
+// warning: the checksum is what vouches for it.
 //
 // Nothing about the person or their library is sent: only a request for the
 // latest release, naming the app and its version.
@@ -20,6 +25,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -67,21 +73,36 @@ type Updater struct {
 	Current    string         // the app's version
 	Source     *github.Client // where releases come from
 	Dir        string         // where installers are downloaded
-	CanInstall bool           // the app was installed by Setup, on Windows
+	CanInstall bool           // Setup installed it (Windows), or its bundle can be replaced (macOS)
 	Arch       string         // the installer's architecture: amd64
+	OS         string         // runtime.GOOS, unless a test says otherwise
+	App        string         // macOS: the running Filiation.app, which an update replaces
 	// Start runs a program and does not wait for it: exec, or a stand-in in
-	// a test, which must never run Setup.
+	// a test, which must never run Setup or replace an app.
 	Start func(path string, args ...string) error
+	// Run runs a program and waits for it: exec, or a stand-in in a test.
+	// macOS uses it to open the disk image and copy the app out of it.
+	Run func(path string, args ...string) error
 
 	mu      sync.Mutex
 	state   State
 	cancel  context.CancelFunc
 	release *github.Release // the release last checked
-	file    string          // the checked installer, once Ready
+	file    string          // the checked installer, or on macOS the staged app, once Ready
+}
+
+func (u *Updater) goos() string {
+	if u.OS != "" {
+		return u.OS
+	}
+	return runtime.GOOS
 }
 
 // installerName is the installer a release carries for this machine.
 func (u *Updater) installerName(version string) string {
+	if u.goos() == "darwin" {
+		return "Filiation-" + version + "-macos-universal.dmg"
+	}
 	arch := u.Arch
 	if arch == "" {
 		arch = "amd64"
@@ -197,7 +218,7 @@ func (u *Updater) fetchAndCheck(ctx context.Context, setup, sums github.Asset) (
 	if err := os.MkdirAll(u.Dir, 0o755); err != nil {
 		return "", err
 	}
-	old, _ := filepath.Glob(filepath.Join(u.Dir, "Filiation-Setup-*"))
+	old, _ := filepath.Glob(filepath.Join(u.Dir, "Filiation-*"))
 	for _, f := range old {
 		os.Remove(f)
 	}
@@ -238,15 +259,97 @@ func (u *Updater) fetchAndCheck(ctx context.Context, setup, sums github.Asset) (
 		os.Remove(part)
 		return "", err
 	}
+	if u.goos() == "darwin" {
+		staged, err := u.stage(path)
+		os.Remove(path)
+		if err != nil {
+			return "", fmt.Errorf("could not copy the new version out of the disk image: %w", err)
+		}
+		return staged, nil
+	}
 	return path, nil
 }
+
+// staged and replaced are where, beside the running app, the new version
+// waits and the old one goes while they are swapped: the same folder, so
+// each move is a rename.
+func (u *Updater) staged() string   { return filepath.Join(filepath.Dir(u.App), ".Filiation-update.app") }
+func (u *Updater) replaced() string { return filepath.Join(filepath.Dir(u.App), ".Filiation-old.app") }
+
+// stage opens the checked disk image, read-only and out of sight, and copies
+// the Filiation.app on it beside the running app.
+func (u *Updater) stage(dmg string) (string, error) {
+	if u.App == "" {
+		return "", errors.New("where this app is installed is not known")
+	}
+	run := u.Run
+	if run == nil {
+		run = runWait
+	}
+	mnt, err := os.MkdirTemp(u.Dir, "mount-")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(mnt)
+	if err := run("hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mnt, dmg); err != nil {
+		return "", err
+	}
+	defer func() {
+		if run("hdiutil", "detach", mnt, "-quiet") != nil {
+			run("hdiutil", "detach", mnt, "-force", "-quiet")
+		}
+	}()
+	dst := u.staged()
+	if err := os.RemoveAll(dst); err != nil {
+		return "", err
+	}
+	if err := run("ditto", filepath.Join(mnt, "Filiation.app"), dst); err != nil {
+		os.RemoveAll(dst)
+		return "", err
+	}
+	if _, err := os.Stat(filepath.Join(dst, "Contents", "MacOS", "Filiation")); err != nil {
+		os.RemoveAll(dst)
+		return "", errors.New("the disk image holds no Filiation.app")
+	}
+	return dst, nil
+}
+
+func runWait(path string, args ...string) error {
+	out, err := exec.Command(path, args...).CombinedOutput()
+	if err != nil {
+		if msg := strings.TrimSpace(string(out)); msg != "" {
+			return fmt.Errorf("%s: %s", filepath.Base(path), msg)
+		}
+		return fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	return nil
+}
+
+// SwapScript replaces the app on macOS, run by sh once the app has been told
+// to quit: $1 the app's process, $2 the app, $3 the new version, $4 where
+// the old one goes meanwhile, $5 the program that opens the app (open). It
+// waits up to a minute for the app to quit, puts the old app back if the new
+// one cannot take its place, and opens whichever is there.
+const SwapScript = `pid=$1 app=$2 new=$3 old=$4 opener=$5
+i=0
+while kill -0 "$pid" 2>/dev/null; do
+  i=$((i+1)); [ "$i" -gt 600 ] && exit 1
+  sleep 0.1
+done
+rm -rf "$old"
+if mv "$app" "$old"; then
+  if mv "$new" "$app"; then rm -rf "$old"; else mv "$old" "$app"; fi
+fi
+"$opener" "$app"
+`
 
 // InstallArgs are what Setup is started with: no windows, no questions, the
 // app closed if it is still open, and opened again when Setup is done.
 var InstallArgs = []string{"/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/relaunch=yes"}
 
-// Install starts the checked installer. The app should close straight
-// after: Setup replaces it and opens the new version.
+// Install starts the checked installer, or on macOS the script that swaps in
+// the staged app. The app should close straight after: Setup or the script
+// replaces it and opens the new version.
 func (u *Updater) Install() error {
 	u.mu.Lock()
 	file := u.file
@@ -261,6 +364,9 @@ func (u *Updater) Install() error {
 	start := u.Start
 	if start == nil {
 		start = startDetached
+	}
+	if u.goos() == "darwin" {
+		return start("/bin/sh", "-c", SwapScript, "sh", strconv.Itoa(os.Getpid()), u.App, file, u.replaced(), "open")
 	}
 	return start(file, InstallArgs...)
 }
