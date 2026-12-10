@@ -894,6 +894,8 @@ body[data-platform="darwin"][data-fullscreen] .tb-left { padding-left: 0; }
 .mf-group .key { flex: none; }
 .mf-group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mf-note { font-size: 12px; line-height: 1.45; }
+.mf-coll { height: 28px; width: 100%; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 5px; background: #FFFFFF; font: inherit; }
+#whole-coll-text { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 
 /* Reader tabs: the Library tab, then one tab for each paper open. */
 .tabstrip { flex: none; height: 34px; display: flex; align-items: flex-end; gap: 2px; padding: 0 8px; background: #E1DFD9; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
