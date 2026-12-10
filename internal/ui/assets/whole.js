@@ -14,9 +14,11 @@ const NO_GROUP = '#C9C6BE';
 // fade or hide what is left out; names: how many of the biggest are named;
 // colour: by PDF and seeds, or by citation group; only: one group's anchor;
 // coll: one collection's papers, on a map of their own (collView 'own') or
-// bright in the whole library's ('whole'), with what they link to if collWith.
+// bright in the whole library's ('whole'), with what they link to if collWith;
+// collLib: the library coll belongs to, as collection numbers are only
+// unique within one library.
 const MAP_DEFAULTS = { size: 'here', min: 0, from: 0, to: 0, pdf: true, nopdf: true, mine: false, stubs: true, hide: false, names: 12,
-  colour: 'state', only: '', coll: 0, collView: 'own', collWith: false };
+  colour: 'state', only: '', coll: 0, collLib: '', collView: 'own', collWith: false };
 const mf = { ...MAP_DEFAULTS, mineSet: new Set() };
 const STEPS = [0, 1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
 
@@ -161,7 +163,12 @@ function sortByValue() {
 
 // mapCollection is the collection the map is narrowed to, while it still exists.
 function mapCollection() {
-  return mf.coll && collectionById(mf.coll) ? mf.coll : 0;
+  return mf.coll && mf.collLib === libraryKey() && collectionById(mf.coll) ? mf.coll : 0;
+}
+
+// libraryKey names the open library: its folder.
+function libraryKey() {
+  return (state.lib && state.lib.folder) || '';
 }
 
 // ownMap says whether the map shows a collection on its own, laid out afresh.
@@ -698,7 +705,11 @@ new ResizeObserver(drawWhole).observe($('whole-view'));
 // The filters panel.
 function mapFilter(change) {
   const before = [mf.coll, mf.collView, mf.collWith].join();
+  const was = mf.coll;
   change();
+  // A collection chosen now belongs to this library; one left from another
+  // library is not claimed by changing some other filter here.
+  if (mf.coll !== was) mf.collLib = mf.coll ? libraryKey() : '';
   try {
     const keep = {};
     Object.keys(MAP_DEFAULTS).forEach((k) => { keep[k] = mf[k]; });
