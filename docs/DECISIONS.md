@@ -1032,3 +1032,31 @@ download, on every desktop build.
 - **The icon** is the Windows tile shrunk to Apple's 824-of-1024 grid, so it sits the same size as
   other apps in the Dock (`desktop/installer/icon-macos.svg`, packed into `filiation.icns`).
 - Linux follows: an AppImage and a `.deb`.
+
+## D40 — The macOS app updates itself too
+
+Decided 10 Dec 2026, by the maintainer. Each macOS update was downloaded in a browser, which marks
+the file as quarantined, so every new version met the same "Filiation Not Opened" warning as the
+first install: notarisation needs the paid Apple Developer Program (D39). A download the app makes
+itself carries no quarantine flag, so `internal/update` now installs macOS updates the way it
+installs Windows ones.
+
+- **The same check.** The release's `Filiation-<version>-macos-universal.dmg` is downloaded to
+  the updates folder and kept only if its SHA-256 is the one `checksums.txt` lists (D38).
+- **Staged before the app quits.** The disk image is attached read-only, out of sight
+  (`hdiutil attach -nobrowse -readonly -noautoopen`), its `Filiation.app` copied with `ditto` to
+  `.Filiation-update.app` beside the running app, and detached; the image is deleted. A failure
+  here is shown in the title bar and leaves the app as it was.
+- **Swapped after it quits.** Update and restart starts a detached `sh` script (`SwapScript`) and
+  the app quits. The script waits up to a minute for the app's process to end, renames the app to
+  `.Filiation-old.app` and the new one into its place (one folder, so both are renames), puts the
+  old one back if the second rename fails, deletes it otherwise, and opens the app.
+- **Only where it can.** The app updates itself only when it is a `Filiation.app` in a folder this
+  user can write to, not opened from the disk image (`/Volumes/`) nor moved aside by App
+  Translocation. Otherwise it offers the release page, and says to drag it into Applications.
+- **Not a `.pkg`.** An installer package would not help: an unsigned one downloaded in a browser is
+  blocked the same way, signing one needs the same paid programme, and it would leave the app owned
+  by an administrator, so it could not replace itself.
+- **What this does not fix.** The first install, from a browser, still meets the warning until the
+  app is notarised; the install page now gives the three steps beside the download, and versions
+  0.4.8 and earlier update by hand once.
